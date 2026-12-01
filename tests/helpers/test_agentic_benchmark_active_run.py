@@ -422,20 +422,19 @@ if mode == "incomplete":
             self.assertIn("activeInvocation", persisted)
             self.assertEqual(events.read_text(encoding="utf-8").splitlines(), ["checkpoint"])
             self.assertFalse((output_root / "attempts").exists())
+            # Re-running the same batch goes through the supervised worker, as
+            # the real runner does; the user must learn to start a new batch.
+            reserve_request = {"root": str(self.root), "outputRoot": str(output_root), "invocationId": "replacement"}
             with self.assertRaises(SystemExit) as caught:
-                process_supervisor._execute_reserve_invocation(
-                    benchmark_runner,
-                    {
-                        "root": str(self.root),
-                        "outputRoot": str(output_root),
-                        "invocationId": "replacement",
-                        "timeoutSeconds": wall_seconds,
-                    },
-                )
+                process_supervisor.supervise_operation("reserve-invocation", reserve_request, 10.0)
             recovered = json.loads((output_root / "ledger.json").read_text(encoding="utf-8"))
-            self.assertIn("new batch", str(caught.exception))
+            self.assertIn("new --batch-id", str(caught.exception))
             self.assertNotIn("activeInvocation", recovered)
             self.assertEqual(recovered["cumulativeWallSeconds"], batch["wallClockBudgetSeconds"])
+            # A further retry finds the budget spent and gets the same advice.
+            with self.assertRaises(SystemExit) as again:
+                process_supervisor.supervise_operation("reserve-invocation", reserve_request, 10.0)
+            self.assertIn("new --batch-id", str(again.exception))
 
     def test_real_outer_success_settles_after_close_and_summary_with_total_elapsed(self):
         wall_seconds = 1.0

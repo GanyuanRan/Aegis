@@ -130,7 +130,7 @@ def run_supervised(args: Any) -> None:
     wall = float(envelope["wallClockBudgetSeconds"])
     bootstrap_cumulative = _load_bootstrap_cumulative(output_root, envelope)
     invocation_budget = wall - bootstrap_cumulative
-    _require(invocation_budget > 0, "benchmark cumulative wall-clock budget is exhausted")
+    _require(invocation_budget > 0, "benchmark cumulative wall-clock budget is exhausted; start a new batch with a new --batch-id")
     return_reserve = min(0.05, max(0.005, invocation_budget / 20))
 
     def remaining() -> float:
