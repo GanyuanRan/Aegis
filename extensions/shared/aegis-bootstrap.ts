@@ -28,6 +28,10 @@ export interface GuardState {
 
 export const ROUTING_GUARD_MARKER = "AEGIS_ROUTING_GUARD";
 export const BOOTSTRAP_MARKER = "EXTREMELY_IMPORTANT";
+// Opening of the injected bootstrap part. Deduplication matches a text part
+// that starts with it, so user text that merely mentions the tag name cannot
+// suppress injection.
+export const BOOTSTRAP_HEAD = `<${BOOTSTRAP_MARKER}>\nYou have Aegis.`;
 
 const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/;
 
@@ -123,8 +127,7 @@ export function buildBootstrap(
   }
 ): string {
   const { tddMode, host, toolMapping } = opts;
-  return `<${BOOTSTRAP_MARKER}>
-You have Aegis.
+  return `${BOOTSTRAP_HEAD}
 
 Aegis TDD mode: ${tddMode}. off is the default and disables automatic TDD while verification-before-completion still applies; auto routes strict TDD only when risk warrants.
 
@@ -134,6 +137,17 @@ ${body}
 
 ${toolMapping}
 </${BOOTSTRAP_MARKER}>`;
+}
+
+/**
+ * True when message content already carries the injected bootstrap part.
+ * Matches Aegis's own part by its opening, never a keyword in user text.
+ */
+export function hasBootstrapPart(content: unknown): boolean {
+  return (
+    Array.isArray(content) &&
+    content.some((p: any) => p?.type === "text" && typeof p.text === "string" && p.text.startsWith(BOOTSTRAP_HEAD))
+  );
 }
 
 export function defaultToolMapping(host: string): string {
@@ -268,8 +282,7 @@ export function createAegisHostAdapter(
     const messages = event.messages || [];
     const firstUser = messages.find((m: any) => m.role === "user");
     if (!firstUser) return;
-    const serialized = JSON.stringify(firstUser.content ?? "");
-    if (serialized.includes(BOOTSTRAP_MARKER)) return;
+    if (hasBootstrapPart(firstUser.content)) return;
     const part = { type: "text", text: bootstrapText };
     if (Array.isArray(firstUser.content)) {
       firstUser.content.unshift(part);

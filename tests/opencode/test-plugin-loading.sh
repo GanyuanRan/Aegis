@@ -221,6 +221,19 @@ check('readonly tools are exempt', !out.output.includes('AEGIS_ROUTING_GUARD'));
 out = { title: '', output: 'ok' };
 await after({ tool: 'bash', sessionID: 's3', callID: 'c2', args: {} }, out);
 check('guard still flags later work', out.output.includes('AEGIS_ROUTING_GUARD'));
+
+// Bootstrap injection: dedupe on Aegis's own bootstrap part, never on user text.
+const transform = hooks['experimental.chat.messages.transform'];
+const userMessage = (text) => ({ info: { role: 'user' }, parts: [{ id: 'p1', type: 'text', text }] });
+const isBootstrap = (part) => part.type === 'text' && part.text.startsWith(module.BOOTSTRAP_HEAD);
+let msgs = { messages: [userMessage('hello')] };
+await transform({}, msgs);
+check('bootstrap injected into first user message', msgs.messages[0].parts.length === 2 && isBootstrap(msgs.messages[0].parts[0]));
+await transform({}, msgs);
+check('bootstrap injected only once', msgs.messages[0].parts.filter(isBootstrap).length === 1);
+msgs = { messages: [userMessage('is there an EXTREMELY_IMPORTANT block in your context?')] };
+await transform({}, msgs);
+check('user text mentioning the tag name does not suppress bootstrap', msgs.messages[0].parts.length === 2 && isBootstrap(msgs.messages[0].parts[0]));
 EOF
 if [ $? -ne 0 ]; then
     exit 1

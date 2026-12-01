@@ -47,8 +47,14 @@ When a skill says to dispatch a reviewer subagent:
 
 | Skill instruction | Codex equivalent |
 |-------------------|------------------|
-| reviewer subagent with `requesting-code-review/code-reviewer.md` | `spawn_agent(agent_type="worker", message=...)` with the filled template |
-| `Task tool (general-purpose)` with inline prompt | `spawn_agent(message=...)` with the same prompt |
+| reviewer subagent with `requesting-code-review/code-reviewer.md` | `spawn_agent(agent_type="worker", message=...)` with the filled template, started fresh |
+| `Task tool (general-purpose)` with inline prompt | `spawn_agent(message=...)` with the same prompt, started fresh |
+
+Start reviewers and implementers with a fresh context, not a fork of this
+thread. MultiAgentV2 `spawn_agent` forks the full thread history when
+`fork_turns` is omitted, so pass `fork_turns="none"`; the v1 tool starts fresh
+unless `fork_context=true`. Fork only when a skill's packet explicitly needs
+the surrounding conversation.
 
 ### Message framing
 

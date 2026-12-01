@@ -318,6 +318,10 @@ const resolveSkillSource = (homeDir) => {
 };
 
 const ROUTING_GUARD_MARKER = 'AEGIS_ROUTING_GUARD';
+// Opening of the injected bootstrap part. Deduplication matches a text part
+// that starts with it, so user text that merely mentions the tag name cannot
+// suppress injection.
+export const BOOTSTRAP_HEAD = '<EXTREMELY_IMPORTANT>\nYou have Aegis.';
 
 // Update self-check: OpenCode caches git plugins under
 // ~/.cache/opencode/packages/<key>/node_modules/<pkg> via Bun and does not
@@ -545,8 +549,7 @@ When skills reference tools you don't have, substitute OpenCode equivalents:
 
 Use OpenCode's native \`skill\` tool to list and load skills.`;
 
-    return `<EXTREMELY_IMPORTANT>
-You have Aegis.
+    return `${BOOTSTRAP_HEAD}
 ${pendingUpdateReminder(configDir)}
 
 Aegis TDD mode: ${tddMode(homeDir)}. off is the default and disables automatic TDD while verification-before-completion still applies; auto routes strict TDD only when risk warrants.
@@ -582,8 +585,8 @@ ${toolMapping}
       if (!bootstrap || !output.messages.length) return;
       const firstUser = output.messages.find(m => m.info.role === 'user');
       if (!firstUser || !firstUser.parts.length) return;
-      // Only inject once
-      if (firstUser.parts.some(p => p.type === 'text' && p.text.includes('EXTREMELY_IMPORTANT'))) return;
+      // Only inject once: look for our own bootstrap part, not a keyword.
+      if (firstUser.parts.some(p => p.type === 'text' && typeof p.text === 'string' && p.text.startsWith(BOOTSTRAP_HEAD))) return;
       const ref = firstUser.parts[0];
       firstUser.parts.unshift({ ...ref, type: 'text', text: bootstrap });
     },
