@@ -25,7 +25,9 @@ config_activation_mode=""
 config_tdd_mode=""
 read_config() {
     local config_file="${HOME}/.config/aegis/config.toml"
-    [ -f "$config_file" ] || return 0
+    # A missing or unreadable config means defaults; under set -e a failed
+    # redirection below would otherwise end the hook before it emits JSON.
+    [ -f "$config_file" ] && [ -r "$config_file" ] || return 0
 
     local line value
     local key_re='^[[:space:]]*(activation_mode|tdd_mode)[[:space:]]*=[[:space:]]*(.*)$'

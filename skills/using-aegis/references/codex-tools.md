@@ -51,10 +51,15 @@ When a skill says to dispatch a reviewer subagent:
 | `Task tool (general-purpose)` with inline prompt | `spawn_agent(message=...)` with the same prompt, started fresh |
 
 Start reviewers and implementers with a fresh context, not a fork of this
-thread. MultiAgentV2 `spawn_agent` forks the full thread history when
-`fork_turns` is omitted, so pass `fork_turns="none"`; the v1 tool starts fresh
-unless `fork_context=true`. Fork only when a skill's packet explicitly needs
-the surrounding conversation.
+thread. The v1 tool starts fresh unless `fork_context=true`. MultiAgentV2
+`spawn_agent` forks the full thread history when `fork_turns` is omitted,
+requires `task_name`, and rejects `fork_context`, so a V2 call looks like:
+
+```text
+spawn_agent(task_name="code-review", agent_type="worker", message=..., fork_turns="none")
+```
+
+Fork only when a skill's packet explicitly needs the surrounding conversation.
 
 ### Message framing
 

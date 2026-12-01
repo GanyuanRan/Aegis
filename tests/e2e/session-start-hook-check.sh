@@ -108,21 +108,38 @@ else
     fail "config explicit activation mode is honoured with an empty PATH"
 fi
 
+# An existing but unreadable config is unavailable configuration: the hook
+# keeps its defaults and still emits JSON instead of aborting under set -e.
+home="$(make_home unreadable 'tdd_mode = "auto"')"
+chmod 000 "$home/.config/aegis/config.toml"
+if [[ -r "$home/.config/aegis/config.toml" ]]; then
+    echo "  [SKIP] unreadable config: this user can still read a mode-000 file"
+else
+    run_hook "$home" "" "$bash_bin" "$HOOK"
+    assert_injects "unreadable config falls back to defaults and still injects"
+fi
+chmod 600 "$home/.config/aegis/config.toml"
+
 # Child-process count needs Linux strace (Git for Windows ships an unrelated
 # strace.exe with different options).
 if [[ "$(uname -s)" == Linux ]] && command -v strace >/dev/null 2>&1; then
     home="$(make_home forks 'activation_mode = "auto"\ntdd_mode = "auto"\n')"
     mkdir -p "$home/.config/aegis/skills"
-    for target in "$HOOK" "$WRAPPER session-start"; do
-        # shellcheck disable=SC2086 # split the wrapper's argument off its path
+    for label in "session-start" "run-hook.cmd session-start"; do
+        # Keep each path one argument, so a checkout path with spaces works.
+        if [[ "$label" == "session-start" ]]; then
+            target=("$HOOK")
+        else
+            target=("$WRAPPER" session-start)
+        fi
         env -i PATH="${PATH:-}" HOME="$home" CLAUDE_PLUGIN_ROOT="$REPO_ROOT" \
             strace -f -qq -e trace=fork,vfork,clone,clone3 -o "$tmp/forks.log" \
-            "$bash_bin" $target > /dev/null
+            "$bash_bin" "${target[@]}" > /dev/null
         forks="$(grep -c -E '(fork|clone3?)\(' "$tmp/forks.log" || true)"
         if [[ "$forks" -eq 0 ]]; then
-            pass "${target##*/} starts no child processes"
+            pass "$label starts no child processes"
         else
-            fail "${target##*/} starts no child processes ($forks started)"
+            fail "$label starts no child processes ($forks started)"
         fi
     done
 else
