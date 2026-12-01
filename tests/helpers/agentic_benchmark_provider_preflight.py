@@ -122,8 +122,12 @@ class CredentialPolicy:
         return self.__markers
 
 
-def _validate_token_metadata(tokens: dict[Any, Any]) -> None:
-    """Check the shape of the non-token fields inside the auth tokens object."""
+def _validate_token_metadata(tokens: dict[Any, Any], auth_values: set[str]) -> None:
+    """Check the shape of the non-token fields inside the auth tokens object.
+
+    auth_values holds every string value at the auth root and in tokens, so an
+    unknown provenance key that equals a credential is never echoed.
+    """
     if tokens.get("account_id") is not None and not isinstance(tokens["account_id"], str):
         raise AuthPreflightError("Codex auth account_id metadata must be a string or null")
     owner = tokens.get("login_owner_id")
@@ -138,7 +142,7 @@ def _validate_token_metadata(tokens: dict[Any, Any]) -> None:
         raise AuthPreflightError("Codex auth oauth_provenance must be an object of strings or null")
     unknown = [key for key in provenance if key not in OAUTH_PROVENANCE_FIELDS]
     if unknown:
-        values = {item for item in provenance.values() if isinstance(item, str)}
+        values = auth_values | {item for item in provenance.values() if isinstance(item, str)}
         raise AuthPreflightError(
             f"Codex auth contains an unknown oauth_provenance field: {_describe_unknown_fields(unknown, values)}"
         )
@@ -164,7 +168,7 @@ def _credential_markers_from_auth(value: Any) -> tuple[str, ...]:
             f"Codex auth contains an unknown tokens field: {_describe_unknown_fields(unknown_tokens, _auth_string_values(value))}"
         )
     if isinstance(tokens, dict):
-        _validate_token_metadata(tokens)
+        _validate_token_metadata(tokens, _auth_string_values(value))
     sensitive_values = [value.get("OPENAI_API_KEY")]
     if isinstance(tokens, dict):
         sensitive_values.extend(tokens.get(key) for key in CREDENTIAL_TOKEN_FIELDS)

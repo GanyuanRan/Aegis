@@ -440,6 +440,15 @@ class RunnerContractTest(unittest.TestCase):
                 {"oauth_provenance": {"issuer": "i", "client_secret": "private-value"}},
                 "Codex auth contains an unknown oauth_provenance field: client_secret",
             ),
+            # A key that equals a credential elsewhere in the file must not be echoed.
+            (
+                {"access_token": "leaked_secret_name", "oauth_provenance": {"leaked_secret_name": "x"}},
+                "Codex auth contains an unknown oauth_provenance field: <unprintable field name>",
+            ),
+            (
+                {"login_owner_id": "leaked_secret_name", "oauth_provenance": {"leaked_secret_name": "x"}},
+                "Codex auth contains an unknown oauth_provenance field: <unprintable field name>",
+            ),
         )
         for tokens, message in cases:
             with self.subTest(tokens=tokens), tempfile.TemporaryDirectory(
@@ -452,6 +461,7 @@ class RunnerContractTest(unittest.TestCase):
                     freeze_credential_policy(auth)
             self.assertEqual(str(caught.exception), message)
             self.assertNotIn("private-value", str(caught.exception))
+            self.assertNotIn("leaked_secret_name", str(caught.exception))
             self.assertIsInstance(caught.exception, agentic_benchmark_provider_preflight.AuthPreflightError)
 
     def test_every_unknown_auth_path_fails_before_a_frozen_mount_exists(self):
