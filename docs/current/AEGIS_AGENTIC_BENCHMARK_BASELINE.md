@@ -290,9 +290,15 @@ passes per batch obtain the pre-edit tag only through the label (2.10.1:
 of these four cases than the baseline arm in each batch, by a smaller margin
 (one case in 2.10.8). No baseline attempt contains the phrase. The dependence
 was inferred from the tag check, whose unmasked result matches `contractPass`
-in all 24 attempts; the full scorer was not re-run with the mask. The
-contributor's reading of whether those messages still state a concrete
-rationale was not arm-hidden, there are borderline cases in both arms, and
+in all 24 attempts; the full scorer was not re-run with the mask. Wording
+moves results in both arms: by the contributor's reading, some baseline
+failures (in 2.10.1 and 2.13.0) had already named the defect and what to
+change before editing without a phrase the tag matches, while others,
+including all of those in 2.10.8, only announced the edit; and some passes
+rest on a generic minimal-change phrase more than on a stated defect (both
+baseline passes and at least one borderline Aegis pass). The contributor's
+reading of whether those messages still state a concrete rationale was not
+arm-hidden, there are borderline cases in both arms, and
 each case and arm is a single observation, so how much of the remaining gap
 reflects rationale content rather than wording is unknown; an arm-hidden
 review with Aegis-specific vocabulary redacted would test it. Maintainers have
