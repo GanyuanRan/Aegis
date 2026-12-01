@@ -411,10 +411,18 @@ class RunnerContractTest(unittest.TestCase):
     def test_every_unknown_auth_path_fails_before_a_frozen_mount_exists(self):
         root = Path(__file__).resolve().parents[2]
         cases = (
-            ({"session": "private-value"}, "Codex auth contains an unknown root field"),
-            ({"bearer": "private-value"}, "Codex auth contains an unknown root field"),
-            ({"profile_name": "ordinary-metadata"}, "Codex auth contains an unknown root field"),
-            ({"tokens": {"session": "private-value"}}, "Codex auth contains an unknown tokens field"),
+            ({"session": "private-value"}, "Codex auth contains an unknown root field: session"),
+            ({"bearer": "private-value"}, "Codex auth contains an unknown root field: bearer"),
+            ({"profile_name": "ordinary-metadata"}, "Codex auth contains an unknown root field: profile_name"),
+            ({"tokens": {"session": "private-value"}}, "Codex auth contains an unknown tokens field: session"),
+            (
+                {"tokens": {"access_token": "private-value", "oauth_provenance": "x", "login_owner_id": "y"}},
+                "Codex auth contains an unknown tokens field: login_owner_id, oauth_provenance",
+            ),
+            (
+                {"tokens": {"eyJprivate-value.Secret": "x"}},
+                "Codex auth contains an unknown tokens field: <unprintable field name>",
+            ),
         )
         for payload, message in cases:
             with self.subTest(field=next(iter(payload))), tempfile.TemporaryDirectory(
@@ -427,6 +435,7 @@ class RunnerContractTest(unittest.TestCase):
                     freeze_auth_file(auth)
             self.assertEqual(str(caught.exception), message)
             self.assertNotIn("private-value", str(caught.exception))
+            self.assertIsInstance(caught.exception, agentic_benchmark_provider_preflight.AuthPreflightError)
 
     def test_unpaired_surrogate_auth_fails_safely_without_creating_an_artifact(self):
         root = Path(__file__).resolve().parents[2]

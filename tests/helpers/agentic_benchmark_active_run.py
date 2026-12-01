@@ -14,6 +14,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
+from agentic_benchmark_provider_preflight import AuthPreflightError
 from agentic_benchmark_process_supervisor import CONFIDENTIAL_CLEANUP_MAX_SECONDS
 from agentic_benchmark_process_supervisor import supervise_attempt
 from agentic_benchmark_process_supervisor import supervise_confidential_cleanup
@@ -451,14 +452,27 @@ def _worker() -> int:
     return 0
 
 
-if __name__ == "__main__":
+def worker_main(argv: list[str], worker=_worker) -> None:
+    """Run the worker and map failures to exit codes.
+
+    Text exits become 70 without printing, because their text may carry
+    details from untrusted output. Auth-file problems are the exception: their
+    message is fixed text the user needs in order to fix the file, so it is
+    printed to stderr above the parent's generic failure line.
+    """
     try:
-        if sys.argv[1:] != ["--worker"]:
+        if argv != ["--worker"]:
             raise SystemExit("active invocation runner is an internal benchmark helper")
-        raise SystemExit(_worker())
+        raise SystemExit(worker())
     except SystemExit as exc:
         if isinstance(exc.code, int):
             raise
+        if isinstance(exc, AuthPreflightError):
+            print(f"benchmark auth preflight failed: {exc.code}", file=sys.stderr)
         raise SystemExit(70) from None
     except BaseException:
         raise SystemExit(70) from None
+
+
+if __name__ == "__main__":
+    worker_main(sys.argv[1:])

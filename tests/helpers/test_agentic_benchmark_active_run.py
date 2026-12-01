@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import os
 import shutil
@@ -23,7 +24,7 @@ import agentic_benchmark_active_run as active_run
 import agentic_benchmark_scheduler as scheduler_owner
 import agentic_benchmark_process_supervisor as process_supervisor
 import run_agentic_benchmark as benchmark_runner
-from agentic_benchmark_provider_preflight import CredentialPolicy
+from agentic_benchmark_provider_preflight import AuthPreflightError, CredentialPolicy
 
 
 EMPTY_CREDENTIAL_POLICY = CredentialPolicy(())
@@ -581,6 +582,27 @@ if mode == "incomplete":
                 )
             self.assertIn("new batch", str(replacement.exception))
             self.assertFalse((output_root / "attempts").exists())
+
+    def test_worker_exit_prints_only_auth_preflight_reasons(self):
+        reason = "Codex auth contains an unknown tokens field: login_owner_id"
+        cases = (
+            (AuthPreflightError(reason), reason),
+            (SystemExit("private worker detail"), None),
+            (RuntimeError("private crash detail"), None),
+        )
+        for raised, printed in cases:
+            with self.subTest(raised=type(raised).__name__):
+                stderr = io.StringIO()
+                with mock.patch.object(sys, "stderr", stderr), self.assertRaises(SystemExit) as caught:
+                    active_run.worker_main(["--worker"], worker=mock.Mock(side_effect=raised))
+                self.assertEqual(caught.exception.code, 70)
+                if printed is None:
+                    self.assertEqual(stderr.getvalue(), "")
+                else:
+                    self.assertIn(printed, stderr.getvalue())
+        with self.assertRaises(SystemExit) as passthrough:
+            active_run.worker_main(["--worker"], worker=mock.Mock(side_effect=SystemExit(75)))
+        self.assertEqual(passthrough.exception.code, 75)
 
 
 if __name__ == "__main__":
