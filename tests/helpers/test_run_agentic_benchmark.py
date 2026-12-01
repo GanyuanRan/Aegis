@@ -423,6 +423,14 @@ class RunnerContractTest(unittest.TestCase):
                 {"tokens": {"eyJprivate-value.Secret": "x"}},
                 "Codex auth contains an unknown tokens field: <unprintable field name>",
             ),
+            (
+                {"tokens": {"refresh_token": "leaked_secret_name", "leaked_secret_name": "x"}},
+                "Codex auth contains an unknown tokens field: <unprintable field name>",
+            ),
+            (
+                {"OPENAI_API_KEY": "leaked_secret_name", "leaked_secret_name": "x"},
+                "Codex auth contains an unknown root field: <unprintable field name>",
+            ),
         )
         for payload, message in cases:
             with self.subTest(field=next(iter(payload))), tempfile.TemporaryDirectory(
@@ -435,6 +443,7 @@ class RunnerContractTest(unittest.TestCase):
                     freeze_auth_file(auth)
             self.assertEqual(str(caught.exception), message)
             self.assertNotIn("private-value", str(caught.exception))
+            self.assertNotIn("leaked_secret_name", str(caught.exception))
             self.assertIsInstance(caught.exception, agentic_benchmark_provider_preflight.AuthPreflightError)
 
     def test_unpaired_surrogate_auth_fails_safely_without_creating_an_artifact(self):
@@ -450,7 +459,8 @@ class RunnerContractTest(unittest.TestCase):
             after = set(Path("/proc/self/fd").iterdir())
             self.assertEqual(before, after)
             self.assertEqual(list(directory.iterdir()), [auth])
-        self.assertEqual(str(caught.exception), "credential markers contain invalid Unicode")
+        self.assertEqual(str(caught.exception), "Codex auth credential values contain invalid Unicode")
+        self.assertIsInstance(caught.exception, agentic_benchmark_provider_preflight.AuthPreflightError)
 
     def test_frozen_auth_memfd_crosses_a_worker_boundary_and_detects_source_rotation(self):
         root = Path(__file__).resolve().parents[2]

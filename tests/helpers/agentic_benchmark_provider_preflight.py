@@ -54,9 +54,22 @@ class AuthPreflightError(SystemExit):
 SAFE_FIELD_NAME = re.compile(r"[a-z][a-z0-9_]{0,47}")
 
 
-def _describe_unknown_fields(fields: list[object]) -> str:
+def _auth_string_values(value: dict[Any, Any]) -> set[str]:
+    """Every string value at the auth root or in its tokens object."""
+    values = {item for item in value.values() if isinstance(item, str)}
+    tokens = value.get("tokens")
+    if isinstance(tokens, dict):
+        values.update(item for item in tokens.values() if isinstance(item, str))
+    return values
+
+
+def _describe_unknown_fields(fields: list[object], values: set[str]) -> str:
+    # A name is echoed only when it looks like a plain field name and is not
+    # also one of the file's values, which may be credentials.
     names = sorted(
-        name if isinstance(name, str) and SAFE_FIELD_NAME.fullmatch(name) else "<unprintable field name>"
+        name
+        if isinstance(name, str) and SAFE_FIELD_NAME.fullmatch(name) and name not in values
+        else "<unprintable field name>"
         for name in fields
     )
     return ", ".join(dict.fromkeys(names))
@@ -110,7 +123,9 @@ def _credential_markers_from_auth(value: Any) -> tuple[str, ...]:
         raise AuthPreflightError("Codex auth must be a JSON object")
     unknown_root = [key for key in value if not isinstance(key, str) or key not in ROOT_AUTH_FIELDS]
     if unknown_root:
-        raise AuthPreflightError(f"Codex auth contains an unknown root field: {_describe_unknown_fields(unknown_root)}")
+        raise AuthPreflightError(
+            f"Codex auth contains an unknown root field: {_describe_unknown_fields(unknown_root, _auth_string_values(value))}"
+        )
     for key in ("auth_mode", "last_refresh"):
         if key in value and value[key] is not None and not isinstance(value[key], str):
             raise AuthPreflightError(f"Codex auth {key} metadata must be a string or null")
@@ -119,7 +134,9 @@ def _credential_markers_from_auth(value: Any) -> tuple[str, ...]:
         raise AuthPreflightError("Codex auth tokens must be an object or null")
     unknown_tokens = [key for key in tokens or {} if not isinstance(key, str) or key not in TOKEN_AUTH_FIELDS]
     if unknown_tokens:
-        raise AuthPreflightError(f"Codex auth contains an unknown tokens field: {_describe_unknown_fields(unknown_tokens)}")
+        raise AuthPreflightError(
+            f"Codex auth contains an unknown tokens field: {_describe_unknown_fields(unknown_tokens, _auth_string_values(value))}"
+        )
     if isinstance(tokens, dict) and "account_id" in tokens and tokens["account_id"] is not None and not isinstance(tokens["account_id"], str):
         raise AuthPreflightError("Codex auth account_id metadata must be a string or null")
     sensitive_values = [value.get("OPENAI_API_KEY")]
@@ -131,6 +148,10 @@ def _credential_markers_from_auth(value: Any) -> tuple[str, ...]:
             continue
         if not isinstance(child, str) or not child:
             raise AuthPreflightError("Codex auth credential values must be non-empty strings or null")
+        try:
+            child.encode("utf-8")
+        except UnicodeEncodeError:
+            raise AuthPreflightError("Codex auth credential values contain invalid Unicode") from None
         markers.append(child)
     return tuple(markers)
 
