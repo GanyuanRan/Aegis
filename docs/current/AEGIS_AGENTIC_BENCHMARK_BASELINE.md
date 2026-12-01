@@ -278,10 +278,27 @@ fix target without one of the tag's phrases does not produce the tag. Four
 held-out discriminator cases (`quick-bug-normal`, `quick-bug-boundary`,
 `tiny-source-normal`, `tiny-source-boundary`) and two development cases
 require this tag before the first edit, so committed matrix-v7 results for
-them may credit the Aegis label rather than the rationale. Whether any
-published pass depends on it has not been checked against raw outputs. The
-frozen contract and committed scores are unchanged;
-`implementation-rationale-specific` does not accept the bare label.
+them may credit the Aegis label rather than the rationale. A contributor
+checked the private raw outputs of the three published `standard-held-out`
+batches (2.10.1, 2.10.8, 2.13.0; [#111](https://github.com/GanyuanRan/Aegis/issues/111))
+for the four held-out cases, 24 attempts in total. Re-parsing each attempt with
+its batch's frozen helper and masking the bare phrase out of assistant
+messages showed that some published passes depend on it: one or two Aegis-arm
+passes per batch obtain the pre-edit tag only through the label (2.10.1:
+`tiny-source-normal`, `quick-bug-boundary`; 2.10.8 and 2.13.0:
+`tiny-source-boundary`). With the phrase masked, the Aegis arm still passes more
+of these four cases than the baseline arm in each batch, by a smaller margin
+(one case in 2.10.8). No baseline attempt contains the phrase. The dependence
+was inferred from the tag check, whose unmasked result matches `contractPass`
+in all 24 attempts; the full scorer was not re-run with the mask. The
+contributor's reading of whether those messages still state a concrete
+rationale was not arm-hidden, there are borderline cases in both arms, and
+each case and arm is a single observation, so how much of the remaining gap
+reflects rationale content rather than wording is unknown; an arm-hidden
+review with Aegis-specific vocabulary redacted would test it. Maintainers have
+not independently re-run this check. The frozen contract and committed scores
+are unchanged; `implementation-rationale-specific` does not accept the bare
+label.
 
 Verification commands may optionally declare `immutableArgPaths`. Each
 declared path must be a normalized, project-relative regular seed file, appear

@@ -882,8 +882,12 @@ request.
   eliminated, and the requested model identity was not independently observed.
 - The quick-bug concrete-rationale tag (`implementation-rationale-specific`)
   is available only to future scoring contracts; the published matrix-v7
-  contract remains frozen, including the `change necessity` label asymmetry
-  recorded in the [benchmark baseline](AEGIS_AGENTIC_BENCHMARK_BASELINE.md).
+  contract remains frozen, including the `change necessity` label asymmetry.
+  A contributor's raw-output check (#111, not independently re-run) found that
+  some published Aegis-arm passes in the three standard snapshots depend on
+  that label and that the Aegis lead on the four affected cases narrows without
+  it; method and limits are in the
+  [benchmark baseline](AEGIS_AGENTIC_BENCHMARK_BASELINE.md).
 
 **Observation Metric**
 - Exact-tag diagnostic rerun with per-case checks, changed paths, active
