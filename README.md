@@ -303,3 +303,18 @@ were re-implemented in Aegis format rather than copied verbatim.
 ## License
 
 MIT License. See [LICENSE](LICENSE).
+
+## Sponsors
+
+<p align="center">
+  <a href="https://www.qiniu.com/ai-open-source-support">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="assets/sponsors/qiniu-logo-white.png" />
+      <img src="assets/sponsors/qiniu-logo-blue.png" alt="Qiniu Cloud" width="240" />
+    </picture>
+  </a>
+</p>
+
+Thanks to **[Qiniu Cloud](https://www.qiniu.com/)** for sponsoring Aegis with
+compute support through the
+[Qiniu Cloud AI Open Source Support Program](https://www.qiniu.com/ai-open-source-support).
