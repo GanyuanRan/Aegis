@@ -1,75 +1,69 @@
 # Cross-Platform Polyglot Hooks for Claude Code
 
-Claude Code plugins need hooks that work on Windows, macOS, and Linux. This document explains the polyglot wrapper technique that makes this possible.
+Claude Code plugins need hooks that work on Windows, macOS, and Linux. Aegis
+uses one generic polyglot dispatcher, `hooks/run-hook.cmd`, in front of
+extensionless hook scripts.
+
+> **Authoritative source:** `hooks/hooks.json`, `hooks/run-hook.cmd`, and
+> `hooks/session-start` are the implementation. When this document and the
+> code diverge, trust the code.
 
 ## The Problem
 
-Claude Code runs hook commands through the system's default shell:
-- **Windows**: CMD.exe
+Claude Code runs hook commands through a shell:
+
 - **macOS/Linux**: bash or sh
+- **Windows with Git Bash installed**: Git Bash
+- **Windows without Git Bash**: PowerShell (older versions used CMD.exe)
 
-This creates several challenges:
+Neither Windows fallback shell can parse the hook command, which starts with a
+quoted path: PowerShell treats the quoted path as a string expression and fails
+on the next bareword, and CMD.exe's `/c` quoting rules strip the outer quotes
+when the path contains a metacharacter such as `(`. Either way the bootstrap
+silently never loads.
 
-1. **Script execution**: Windows CMD can't execute `.sh` files directly - it tries to open them in a text editor
-2. **Path format**: Windows uses backslashes (`C:\path`), Unix uses forward slashes (`/path`)
-3. **Environment variables**: `$VAR` syntax doesn't work in CMD
-4. **No `bash` in PATH**: Even with Git Bash installed, `bash` isn't in the PATH when CMD runs
+The hook therefore declares `"shell": "bash"`. Claude Code 2.1.81 and later
+then dispatch it through Git Bash directly, and report an actionable missing
+Git Bash error instead of a shell parser failure; older versions ignore the
+key and behave as before.
 
-## The Solution: Polyglot `.cmd` Wrapper
+The other constraints:
 
-A polyglot script is valid syntax in multiple languages simultaneously. Our wrapper is valid in both CMD and bash:
-
-```cmd
-: << 'CMDBLOCK'
-@echo off
-"C:\Program Files\Git\bin\bash.exe" -l -c "\"$(cygpath -u \"$CLAUDE_PLUGIN_ROOT\")/hooks/session-start.sh\""
-exit /b
-CMDBLOCK
-
-# Unix shell runs from here
-"${CLAUDE_PLUGIN_ROOT}/hooks/session-start.sh"
-```
-
-### How It Works
-
-#### On Windows (CMD.exe)
-
-1. `: << 'CMDBLOCK'` - CMD sees `:` as a label (like `:label`) and ignores `<< 'CMDBLOCK'`
-2. `@echo off` - Suppresses command echoing
-3. The bash.exe command runs with:
-   - `-l` (login shell) to get proper PATH with Unix utilities
-   - `cygpath -u` converts Windows path to Unix format (`C:\foo` → `/c/foo`)
-4. `exit /b` - Exits the batch script, stopping CMD here
-5. Everything after `CMDBLOCK` is never reached by CMD
-
-#### On Unix (bash/sh)
-
-1. `: << 'CMDBLOCK'` - `:` is a no-op, `<< 'CMDBLOCK'` starts a heredoc
-2. Everything until `CMDBLOCK` is consumed by the heredoc (ignored)
-3. `# Unix shell runs from here` - Comment
-4. The script runs directly with the Unix path
+1. **Script execution**: CMD.exe cannot execute a bash script directly.
+2. **`.sh` auto-prepend**: Claude Code on Windows prepends `bash` to any command
+   containing `.sh`, which would bypass the dispatcher. Hook scripts are
+   therefore extensionless (`session-start`, not `session-start.sh`).
+3. **Hostile environment**: a SessionStart hook can start with a broken or empty
+   `PATH` (anthropics/claude-code#43127), and every child process costs tens to
+   hundreds of milliseconds under Git Bash. The hook runs on every startup,
+   `/clear`, and compaction.
 
 ## File Structure
 
 ```
 hooks/
-├── hooks.json           # Declares the Claude hook contract
-├── session-start.cmd    # Polyglot wrapper (cross-platform entry point)
-└── session-start.sh     # Actual hook logic (bash script)
+├── hooks.json            # Claude Code hook contract
+├── hooks-cursor.json     # Cursor variant (runs ./hooks/session-start directly)
+├── run-hook.cmd          # Cross-platform polyglot dispatcher
+├── session-start         # Hook logic: extensionless bash script
+└── copilot-session-start.ps1  # Copilot PowerShell fallback
 ```
 
-### `hooks/hooks.json`
+## `hooks/hooks.json`
 
 ```json
 {
   "hooks": {
     "SessionStart": [
       {
-        "matcher": "startup|resume|clear|compact",
+        "matcher": "startup|clear|compact",
         "hooks": [
           {
             "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/session-start.cmd\""
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.cmd\" session-start",
+            "powershell": "& \"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.cmd\" session-start",
+            "shell": "bash",
+            "async": false
           }
         ]
       }
@@ -78,131 +72,117 @@ hooks/
 }
 ```
 
-Note: The path must be quoted because `${CLAUDE_PLUGIN_ROOT}` may contain spaces on Windows (e.g., `C:\Program Files\...`).
+The path is quoted because `${CLAUDE_PLUGIN_ROOT}` may contain spaces.
 
-## Requirements
+### The `powershell` key
 
-### Windows
-- **Git for Windows** must be installed (provides `bash.exe` and `cygpath`)
-- Default installation path: `C:\Program Files\Git\bin\bash.exe`
-- If Git is installed elsewhere, the wrapper needs modification
+Some hosts run hook commands through PowerShell regardless of `shell` and use
+the `powershell` field instead of `command` when it is present (upstream
+Superpowers reports this for GitHub Copilot CLI and VS Code Copilot on
+Windows). The `&` call operator makes PowerShell run the quoted path instead of
+treating it as a string. Claude Code ignores the key. Aegis's native Copilot
+hook lives separately in `.github/hooks/session-start.json`.
 
-### Unix (macOS/Linux)
-- Standard bash or sh shell
-- The `.cmd` file must have execute permission (`chmod +x`)
+## How `run-hook.cmd` Works
+
+`run-hook.cmd` is valid in both CMD and bash: CMD treats the first block as
+batch commands, while bash treats it as a no-op heredoc and continues after it.
+Read the file itself before changing it; this section only summarises it.
+
+### On Windows (CMD.exe)
+
+1. The batch section validates the script name and resolves the hook directory
+   from the dispatcher's own location.
+2. It tries bash in this order:
+   - `%LOCALAPPDATA%\Programs\Git\bin\bash.exe` (per-user Git for Windows)
+   - `%ProgramFiles%\Git\bin\bash.exe` and `%ProgramFiles(x86)%\Git\bin\bash.exe`
+   - `bash` hits from `where bash`, accepting only an absolute `bash.exe` outside
+     the current directory and skipping the WSL launchers in `System32` and
+     `WindowsApps`, so a repository cannot plant `bash.cmd` and run it at
+     session start.
+3. It runs the named extensionless script and exits with that script's code.
+4. With no usable bash, it exits `0` silently: the plugin keeps working without
+   SessionStart context injection.
+
+### On Unix (bash/sh)
+
+1. `: << 'CMDBLOCK'` opens a heredoc on a no-op command, consuming the batch
+   block.
+2. The script directory comes from `$0` by parameter expansion, with no
+   `dirname` or subshell.
+3. Under bash it `exec`s the hook with the running interpreter (`$BASH`), so an
+   empty `PATH` still works; other shells fall back to `bash` on `PATH`.
+
+### Key design decisions
+
+| Decision | Why |
+|----------|-----|
+| Extensionless scripts | Prevents Claude Code's Windows `.sh` auto-prepend from bypassing the dispatcher |
+| `"shell": "bash"` | Avoids the PowerShell and CMD.exe parse failures of the quoted command |
+| No `-l` login shell, no `cygpath` | Hooks are self-contained; bash accepts the Windows path the dispatcher passes |
+| Builtins only in the hook | Survives a broken `PATH` and avoids per-fork startup cost |
+| Silent exit without bash | Missing Git for Windows must not break the plugin |
 
 ## Writing Cross-Platform Hook Scripts
 
-Your actual hook logic goes in the `.sh` file. To ensure it works on Windows (via Git Bash):
+### Do
 
-### Do:
-- Use pure bash builtins when possible
-- Use `$(command)` instead of backticks
-- Quote all variable expansions: `"$VAR"`
-- Use `printf` or here-docs for output
+- Use bash builtins only: parameter expansion, `[[ =~ ]]`, `read`, `printf`.
+- Derive paths from `$0` and split on both `/` and `\`, because the CMD half
+  passes a Windows path.
+- Read files with `IFS= read -r -d '' var < file || true` instead of `$(cat …)`.
+- Return values through variables instead of `$(function)`, which forks.
+- Quote all variable expansions: `"$VAR"`.
 
-### Avoid:
-- External commands that may not be in PATH (sed, awk, grep)
-- If you must use them, they're available in Git Bash but ensure PATH is set up (use `bash -l`)
+### Avoid
 
-### Example: JSON Escaping Without sed/awk
+- External commands such as `dirname`, `cat`, `sed`, `awk`, `tr`, or `tail`:
+  they disappear with a broken `PATH` and each one starts a process.
+- Command substitution `$(…)`, backticks, and pipes in the hook path.
+- A `.sh` extension on hook scripts.
 
-Instead of:
-```bash
-escaped=$(echo "$content" | sed 's/\\/\\\\/g' | sed 's/"/\\"/g' | awk '{printf "%s\\n", $0}')
-```
+### Example: JSON escaping without a subshell
 
-Use pure bash:
 ```bash
 escape_for_json() {
-    local input="$1"
-    local output=""
-    local i char
-    for (( i=0; i<${#input}; i++ )); do
-        char="${input:$i:1}"
-        case "$char" in
-            $'\\') output+='\\' ;;
-            '"') output+='\"' ;;
-            $'\n') output+='\n' ;;
-            $'\r') output+='\r' ;;
-            $'\t') output+='\t' ;;
-            *) output+="$char" ;;
-        esac
-    done
-    printf '%s' "$output"
+    local s="$1"
+    s="${s//\\/\\\\}"
+    s="${s//\"/\\\"}"
+    s="${s//$'\n'/\\n}"
+    s="${s//$'\r'/\\r}"
+    s="${s//$'\t'/\\t}"
+    json_escaped="$s"
 }
 ```
 
-## Reusable Wrapper Pattern
+## Verification
 
-For plugins with multiple hooks, you can create a generic wrapper that takes the script name as an argument:
-
-### run-hook.cmd
-```cmd
-: << 'CMDBLOCK'
-@echo off
-set "SCRIPT_DIR=%~dp0"
-set "SCRIPT_NAME=%~1"
-"C:\Program Files\Git\bin\bash.exe" -l -c "cd \"$(cygpath -u \"%SCRIPT_DIR%\")\" && \"./%SCRIPT_NAME%\""
-exit /b
-CMDBLOCK
-
-# Unix shell runs from here
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-SCRIPT_NAME="$1"
-shift
-"${SCRIPT_DIR}/${SCRIPT_NAME}" "$@"
-```
-
-### `hooks/hooks.json` using the reusable wrapper
-```json
-{
-  "hooks": {
-    "SessionStart": [
-      {
-        "matcher": "startup",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.cmd\" session-start.sh"
-          }
-        ]
-      }
-    ],
-    "PreToolUse": [
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.cmd\" validate-bash.sh"
-          }
-        ]
-      }
-    ]
-  }
-}
-```
+- `tests/e2e/session-start-hook-check.sh` runs the hook and the dispatcher with
+  an empty `PATH`, checks config parsing, and on Linux with `strace` asserts
+  that neither starts a child process.
+- `tests/e2e/hook-launcher-resolution-check.sh` drives the Windows bash
+  resolution, including a planted `bash.cmd`.
+- `tests/e2e/claude-hook-permissions-check.sh` checks the `hooks.json` contract
+  and the executable bits.
 
 ## Troubleshooting
 
-### "bash is not recognized"
-CMD can't find bash. The wrapper uses the full path `C:\Program Files\Git\bin\bash.exe`. If Git is installed elsewhere, update the path.
+### Hook does nothing on Windows
 
-### "cygpath: command not found" or "dirname: command not found"
-Bash isn't running as a login shell. Ensure `-l` flag is used.
+Check that Git for Windows is installed (system-wide or per-user) or that a
+non-WSL `bash.exe` is on `PATH`; without one the dispatcher exits silently.
+Also check that `hooks.json` names an extensionless script.
 
-### Path has weird `\/` in it
-`${CLAUDE_PLUGIN_ROOT}` expanded to a Windows path ending with backslash, then `/hooks/...` was appended. Use `cygpath` to convert the entire path.
+### Hook doesn't fire at all
 
-### Script opens in text editor instead of running
-The hook contract is pointing directly to the `.sh` file. Point to the `.cmd` wrapper instead.
+Verify that the `matcher` matches the event your host emits. Claude Code uses
+`startup|clear|compact`; Cursor uses `hooks-cursor.json`.
 
-### Works in terminal but not as hook
-Claude Code may run hooks differently. Test by simulating the hook environment:
+### Simulate the hook outside the host
+
 ```powershell
 $env:CLAUDE_PLUGIN_ROOT = "C:\path\to\plugin"
-cmd /c "C:\path\to\plugin\hooks\session-start.cmd"
+cmd /c "C:\path\to\plugin\hooks\run-hook.cmd" session-start
 ```
 
 ## Related Issues
@@ -210,3 +190,4 @@ cmd /c "C:\path\to\plugin\hooks\session-start.cmd"
 - [anthropics/claude-code#9758](https://github.com/anthropics/claude-code/issues/9758) - .sh scripts open in editor on Windows
 - [anthropics/claude-code#3417](https://github.com/anthropics/claude-code/issues/3417) - Hooks don't work on Windows
 - [anthropics/claude-code#6023](https://github.com/anthropics/claude-code/issues/6023) - CLAUDE_PROJECT_DIR not found
+- [anthropics/claude-code#43127](https://github.com/anthropics/claude-code/issues/43127) - SessionStart hook can start with a broken PATH

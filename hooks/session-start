@@ -3,60 +3,61 @@
 
 set -euo pipefail
 
-# Determine plugin root directory
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-PLUGIN_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+# This hook runs on every startup, /clear and compaction, sometimes with a
+# broken or empty PATH (anthropics/claude-code#43127). It therefore uses only
+# bash builtins: no external command, command substitution or pipe. Each fork
+# costs tens to hundreds of milliseconds under Git Bash on Windows.
 
-read_config_activation_mode() {
+# Plugin root from $0 without dirname. run-hook.cmd's cmd half passes a
+# Windows path, so split on the last / or \; no separator means the current
+# directory. Paths stay relative to the current directory, which is all the
+# file reads below need.
+case "$0" in
+  */*|*\\*) SCRIPT_DIR="${0%[/\\]*}" ;;
+  *) SCRIPT_DIR="." ;;
+esac
+PLUGIN_ROOT="${SCRIPT_DIR}/.."
+
+# Read activation_mode and tdd_mode from the user-local config. The last
+# assignment wins; quotes, a trailing comment and all whitespace (including
+# CRLF) are stripped from the value.
+config_activation_mode=""
+config_tdd_mode=""
+read_config() {
     local config_file="${HOME}/.config/aegis/config.toml"
-    if [ ! -f "$config_file" ]; then
-        printf 'auto'
-        return
-    fi
+    [ -f "$config_file" ] || return 0
 
-    local configured=""
-    configured="$(sed -n 's/^[[:space:]]*activation_mode[[:space:]]*=[[:space:]]*//p' "$config_file" | tail -n 1)"
-    configured="${configured%%#*}"
-    configured="${configured//\"/}"
-    configured="${configured//\'/}"
-    configured="$(printf '%s' "$configured" | tr -d '[:space:]')"
-
-    case "$configured" in
-        auto|explicit)
-            printf '%s' "$configured"
-            ;;
-        *)
-            printf 'auto'
-            ;;
-    esac
+    local line value
+    local key_re='^[[:space:]]*(activation_mode|tdd_mode)[[:space:]]*=[[:space:]]*(.*)$'
+    while IFS= read -r line || [ -n "$line" ]; do
+        [[ $line =~ $key_re ]] || continue
+        value="${BASH_REMATCH[2]}"
+        value="${value%%#*}"
+        value="${value//\"/}"
+        value="${value//\'/}"
+        value="${value//[[:space:]]/}"
+        if [ "${BASH_REMATCH[1]}" = "activation_mode" ]; then
+            config_activation_mode="$value"
+        else
+            config_tdd_mode="$value"
+        fi
+    done < "$config_file"
 }
 
-read_config_tdd_mode() {
-    local config_file="${HOME}/.config/aegis/config.toml"
-    if [ ! -f "$config_file" ]; then
-        printf 'off'
-        return
-    fi
-
-    local configured=""
-    configured="$(sed -n 's/^[[:space:]]*tdd_mode[[:space:]]*=[[:space:]]*//p' "$config_file" | tail -n 1)"
-    configured="${configured%%#*}"
-    configured="${configured//\"/}"
-    configured="${configured//\'/}"
-    configured="$(printf '%s' "$configured" | tr -d '[:space:]')"
-
-    case "$configured" in
-        auto|off)
-            printf '%s' "$configured"
-            ;;
-        *)
-            printf 'off'
-            ;;
+activation_mode="${AEGIS_ACTIVATION_MODE:-}"
+tdd_mode="${AEGIS_TDD_MODE:-}"
+if [ -z "$activation_mode" ] || [ -z "$tdd_mode" ]; then
+    read_config
+fi
+if [ -z "$activation_mode" ]; then
+    case "$config_activation_mode" in
+        auto|explicit) activation_mode="$config_activation_mode" ;;
+        *) activation_mode="auto" ;;
     esac
-}
-
-activation_mode="${AEGIS_ACTIVATION_MODE:-$(read_config_activation_mode)}"
-tdd_mode="${AEGIS_TDD_MODE:-$(read_config_tdd_mode)}"
+fi
+if [ -z "$tdd_mode" ]; then
+    tdd_mode="$config_tdd_mode"
+fi
 case "$tdd_mode" in
     auto|off) ;;
     *) tdd_mode="off" ;;
@@ -74,12 +75,20 @@ if [ -d "$legacy_skills_dir" ]; then
     warning_message="\n\n<important-reminder>IN YOUR FIRST REPLY AFTER SEEING THIS MESSAGE YOU MUST TELL THE USER:⚠️ **WARNING:** Aegis no longer reads custom skills from ~/.config/aegis/skills. Move them to the current host's supported skills surface (for example ~/.claude/skills, ~/.copilot/skills, ~/.agents/skills, or repository .github/skills as appropriate). To make this message go away, remove ~/.config/aegis/skills</important-reminder>"
 fi
 
-# Read compact using-aegis hot path
-using_aegis_content=$(cat "${PLUGIN_ROOT}/skills/using-aegis/SKILL.md" 2>&1 || echo "Error reading using-aegis skill")
+# Read the compact using-aegis hot path with the read builtin. read returns 1
+# at end of file, hence || true; the loop drops trailing newlines as $(cat)
+# did.
+skill_md="${PLUGIN_ROOT}/skills/using-aegis/SKILL.md"
+using_aegis_content="Error reading using-aegis skill"
+if [ -r "$skill_md" ]; then
+    IFS= read -r -d '' using_aegis_content < "$skill_md" || true
+    while [[ $using_aegis_content == *$'\n' ]]; do
+        using_aegis_content="${using_aegis_content%$'\n'}"
+    done
+fi
 
-# Escape string for JSON embedding using bash parameter substitution.
-# Each ${s//old/new} is a single C-level pass - orders of magnitude
-# faster than the character-by-character loop this replaces.
+# Escape a string for JSON embedding into json_escaped. Each ${s//old/new} is
+# a single C-level pass, and assigning instead of printing avoids a subshell.
 escape_for_json() {
     local s="$1"
     s="${s//\\/\\\\}"
@@ -87,11 +96,13 @@ escape_for_json() {
     s="${s//$'\n'/\\n}"
     s="${s//$'\r'/\\r}"
     s="${s//$'\t'/\\t}"
-    printf '%s' "$s"
+    json_escaped="$s"
 }
 
-using_aegis_escaped=$(escape_for_json "$using_aegis_content")
-warning_escaped=$(escape_for_json "$warning_message")
+escape_for_json "$using_aegis_content"
+using_aegis_escaped="$json_escaped"
+escape_for_json "$warning_message"
+warning_escaped="$json_escaped"
 tdd_mode_context="Aegis TDD mode: ${tdd_mode}. off is the default and disables automatic TDD while verification-before-completion still applies; auto routes strict TDD only when risk warrants."
 session_context="<EXTREMELY_IMPORTANT>\nYou have Aegis.\n\n${tdd_mode_context}\n\n**Below is the compact 'aegis:using-aegis' hot path. For task-specific workflows, use the Skill tool to load only the relevant skill or reference:**\n\n${using_aegis_escaped}\n\n${warning_escaped}\n</EXTREMELY_IMPORTANT>"
 

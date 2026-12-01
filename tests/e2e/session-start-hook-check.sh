@@ -1,0 +1,139 @@
+#!/usr/bin/env bash
+# Behavioural checks for the SessionStart hook under a hostile environment.
+#
+# The hook runs on every startup, /clear and compaction, sometimes with a
+# broken or empty PATH (anthropics/claude-code#43127). It must still inject the
+# using-aegis hot path, read the user-local config, and start no child
+# processes (each fork costs tens to hundreds of milliseconds under Git Bash on
+# Windows).
+set -euo pipefail
+
+REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+cd "$REPO_ROOT"
+source "$REPO_ROOT/tests/helpers/check-lib.sh"
+
+HOOK="$REPO_ROOT/hooks/session-start"
+WRAPPER="$REPO_ROOT/hooks/run-hook.cmd"
+SKILL="$REPO_ROOT/skills/using-aegis/SKILL.md"
+bash_bin="${BASH:?this check must run under bash}"
+
+echo "=== SessionStart Hook Check ==="
+
+tmp="$(mktemp -d "${TMPDIR:-/tmp}/aegis-session-start.XXXXXX")"
+trap 'rm -rf -- "$tmp"' EXIT
+
+# The last non-empty line of the hot path proves the whole file was read.
+hot_path_line="$(grep -v '^[[:space:]]*$' "$SKILL" | tail -n 1)"
+hot_path_line="${hot_path_line%$'\r'}"
+
+make_home() {
+    local home="$tmp/$1"
+    mkdir -p "$home/.config/aegis"
+    if [[ -n "${2:-}" ]]; then
+        printf '%b' "$2" > "$home/.config/aegis/config.toml"
+    fi
+    printf '%s' "$home"
+}
+
+# run_hook HOME PATH_VALUE COMMAND... ; sets hook_out and hook_err
+run_hook() {
+    local home="$1" path_value="$2"
+    shift 2
+    local err_file="$tmp/stderr"
+    hook_status=0
+    hook_out="$(env -i PATH="$path_value" HOME="$home" CLAUDE_PLUGIN_ROOT="$REPO_ROOT" "$@" 2>"$err_file")" \
+        || hook_status=$?
+    hook_err="$(cat "$err_file")"
+    if (( hook_status != 0 )); then
+        hook_err="exit $hook_status: $hook_err"
+    fi
+}
+
+context_of() {
+    printf '%s' "$1" | "${PYTHON_CMD[@]}" -c \
+        'import json,sys; print(json.load(sys.stdin)["hookSpecificOutput"]["additionalContext"])'
+}
+
+assert_injects() {
+    local label="$1" ctx
+    if ! ctx="$(context_of "$hook_out" 2>/dev/null)"; then
+        fail "$label (output is not Claude-shaped JSON)"
+        return
+    fi
+    if [[ "$ctx" == *"You have Aegis."* && "$ctx" == *"$hot_path_line"* \
+        && "$ctx" != *"Error reading"* && -z "$hook_err" ]]; then
+        pass "$label"
+    else
+        fail "$label"
+    fi
+}
+
+home="$(make_home plain)"
+run_hook "$home" "${PATH:-}" "$bash_bin" "$HOOK"
+assert_injects "hook injects the hot path with a normal PATH"
+
+run_hook "$home" "" "$bash_bin" "$HOOK"
+assert_injects "hook injects the hot path with an empty PATH"
+
+run_hook "$home" "" "$bash_bin" "$WRAPPER" session-start
+assert_injects "run-hook.cmd dispatches the hook with an empty PATH"
+
+run_hook "$home" "/nonexistent" "$bash_bin" "./hooks/session-start"
+assert_injects "relative hook invocation resolves the plugin root"
+
+# Config parsing must keep its semantics without sed/tail/tr: last assignment
+# wins, quotes and trailing comments are stripped, CRLF line endings are
+# tolerated, and a longer key with the same prefix is ignored.
+home="$(make_home tdd-auto 'tdd_mode = "off"\r\ntdd_mode_extra = "off"\r\n  tdd_mode="auto"  # last wins\r\n')"
+run_hook "$home" "" "$bash_bin" "$HOOK"
+if [[ "$(context_of "$hook_out" 2>/dev/null)" == *"Aegis TDD mode: auto."* ]]; then
+    pass "config tdd_mode is read with an empty PATH (last value, quotes, comment, CRLF)"
+else
+    fail "config tdd_mode is read with an empty PATH (last value, quotes, comment, CRLF)"
+fi
+
+home="$(make_home invalid-tdd 'tdd_mode = "sometimes"')"
+run_hook "$home" "" "$bash_bin" "$HOOK"
+if [[ "$(context_of "$hook_out" 2>/dev/null)" == *"Aegis TDD mode: off."* ]]; then
+    pass "invalid config tdd_mode falls back to off"
+else
+    fail "invalid config tdd_mode falls back to off"
+fi
+
+home="$(make_home explicit "activation_mode = 'explicit'")"
+run_hook "$home" "" "$bash_bin" "$HOOK"
+if [[ "$hook_out" == "{}" && -z "$hook_err" ]]; then
+    pass "config explicit activation mode is honoured with an empty PATH"
+else
+    fail "config explicit activation mode is honoured with an empty PATH"
+fi
+
+# Child-process count needs Linux strace (Git for Windows ships an unrelated
+# strace.exe with different options).
+if [[ "$(uname -s)" == Linux ]] && command -v strace >/dev/null 2>&1; then
+    home="$(make_home forks 'activation_mode = "auto"\ntdd_mode = "auto"\n')"
+    mkdir -p "$home/.config/aegis/skills"
+    for target in "$HOOK" "$WRAPPER session-start"; do
+        # shellcheck disable=SC2086 # split the wrapper's argument off its path
+        env -i PATH="${PATH:-}" HOME="$home" CLAUDE_PLUGIN_ROOT="$REPO_ROOT" \
+            strace -f -qq -e trace=fork,vfork,clone,clone3 -o "$tmp/forks.log" \
+            "$bash_bin" $target > /dev/null
+        forks="$(grep -c -E '(fork|clone3?)\(' "$tmp/forks.log" || true)"
+        if [[ "$forks" -eq 0 ]]; then
+            pass "${target##*/} starts no child processes"
+        else
+            fail "${target##*/} starts no child processes ($forks started)"
+        fi
+    done
+else
+    echo "  [SKIP] child-process count: needs Linux strace"
+fi
+
+if (( failures > 0 )); then
+    echo
+    echo "SessionStart hook check failed: $failures"
+    exit 1
+fi
+
+echo
+echo "SessionStart hook check passed."
