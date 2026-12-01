@@ -203,7 +203,12 @@ Known matrix-v7 scoring asymmetry: four held-out discriminator cases
 before the first edit. That tag also accepts the bare phrase "change
 necessity", the label of Aegis's own `Change Necessity` output, while an
 ordinary concrete rationale without one of its phrases does not produce it.
-The 2.10.1, 2.10.8 and 2.13.0 standard snapshots may therefore credit that
-label in those cases. This has not been checked against raw outputs, and the
-frozen scores are unchanged; see the
+A contributor's check of the private raw outputs
+([#111](https://github.com/GanyuanRan/Aegis/issues/111)) indicates that one or
+two Aegis-arm passes per batch in the 2.10.1, 2.10.8 and 2.13.0 standard
+snapshots appear to depend on that label; with it masked, the Aegis arm still
+passes more of these four cases than the baseline arm, by a smaller margin (one
+case in 2.10.8).
+Maintainers have not independently re-run the check, and the frozen scores are
+unchanged; method and limits are in the
 [benchmark baseline](../docs/current/AEGIS_AGENTIC_BENCHMARK_BASELINE.md).
