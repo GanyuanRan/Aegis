@@ -16,6 +16,8 @@ import time
 from pathlib import Path
 from typing import Any, Callable
 
+from agentic_benchmark_scheduler import BATCH_NOT_RESUMABLE_EXIT, BatchNotResumableError
+
 
 MAX_REQUEST_BYTES = 1_048_576
 MAX_RESULT_BYTES = 65_536
@@ -530,6 +532,11 @@ def supervise_operation(
     if outcome["returncode"] != 0:
         if operation == "attempt":
             return _invalid("infrastructure", elapsed, "supervisor-worker-exit")
+        if outcome["returncode"] == BATCH_NOT_RESUMABLE_EXIT:
+            raise SystemExit(
+                f"benchmark {operation} failed: this batch cannot run again (an interrupted run consumed its "
+                "reservation, or its wall-clock budget is spent or overrun); start a new batch with a new --batch-id"
+            )
         raise SystemExit(f"benchmark {operation} failed")
     try:
         result = json.loads(outcome["stdout"])
@@ -904,7 +911,9 @@ if __name__ == "__main__":
         if len(sys.argv) == 3 and sys.argv[1] == "--contain":
             raise SystemExit(_contain_process(int(sys.argv[2])))
         raise SystemExit("process supervisor is an internal benchmark helper")
-    except SystemExit:
+    except SystemExit as exc:
+        if isinstance(exc, BatchNotResumableError):
+            raise SystemExit(BATCH_NOT_RESUMABLE_EXIT) from None
         raise
     except BaseException:
         raise SystemExit(70) from None
