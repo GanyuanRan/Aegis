@@ -43,6 +43,38 @@ CREDENTIAL_BYTE_PATTERNS = tuple(re.compile(source) for source in CREDENTIAL_PAT
 CREDENTIAL_TEXT_PATTERNS = tuple(re.compile(source.decode("ascii")) for source in CREDENTIAL_PATTERN_SOURCES)
 
 
+class AuthPreflightError(SystemExit):
+    """A Codex auth-file problem the user must fix.
+
+    Messages are fixed text plus, at most, sanitized field names; they never
+    contain credential values, so the active worker may print them.
+    """
+
+
+SAFE_FIELD_NAME = re.compile(r"[a-z][a-z0-9_]{0,47}")
+
+
+def _auth_string_values(value: dict[Any, Any]) -> set[str]:
+    """Every string value at the auth root or in its tokens object."""
+    values = {item for item in value.values() if isinstance(item, str)}
+    tokens = value.get("tokens")
+    if isinstance(tokens, dict):
+        values.update(item for item in tokens.values() if isinstance(item, str))
+    return values
+
+
+def _describe_unknown_fields(fields: list[object], values: set[str]) -> str:
+    # A name is echoed only when it looks like a plain field name and is not
+    # also one of the file's values, which may be credentials.
+    names = sorted(
+        name
+        if isinstance(name, str) and SAFE_FIELD_NAME.fullmatch(name) and name not in values
+        else "<unprintable field name>"
+        for name in fields
+    )
+    return ", ".join(dict.fromkeys(names))
+
+
 class ProxyPolicy:
     """Validated proxy values with a deliberately secret-free representation."""
 
@@ -88,19 +120,25 @@ class CredentialPolicy:
 
 def _credential_markers_from_auth(value: Any) -> tuple[str, ...]:
     if not isinstance(value, dict):
-        raise SystemExit("Codex auth must be a JSON object")
-    if any(not isinstance(key, str) or key not in ROOT_AUTH_FIELDS for key in value):
-        raise SystemExit("Codex auth contains an unknown root field")
+        raise AuthPreflightError("Codex auth must be a JSON object")
+    unknown_root = [key for key in value if not isinstance(key, str) or key not in ROOT_AUTH_FIELDS]
+    if unknown_root:
+        raise AuthPreflightError(
+            f"Codex auth contains an unknown root field: {_describe_unknown_fields(unknown_root, _auth_string_values(value))}"
+        )
     for key in ("auth_mode", "last_refresh"):
         if key in value and value[key] is not None and not isinstance(value[key], str):
-            raise SystemExit(f"Codex auth {key} metadata must be a string or null")
+            raise AuthPreflightError(f"Codex auth {key} metadata must be a string or null")
     tokens = value.get("tokens")
     if tokens is not None and not isinstance(tokens, dict):
-        raise SystemExit("Codex auth tokens must be an object or null")
-    if isinstance(tokens, dict) and any(not isinstance(key, str) or key not in TOKEN_AUTH_FIELDS for key in tokens):
-        raise SystemExit("Codex auth contains an unknown tokens field")
+        raise AuthPreflightError("Codex auth tokens must be an object or null")
+    unknown_tokens = [key for key in tokens or {} if not isinstance(key, str) or key not in TOKEN_AUTH_FIELDS]
+    if unknown_tokens:
+        raise AuthPreflightError(
+            f"Codex auth contains an unknown tokens field: {_describe_unknown_fields(unknown_tokens, _auth_string_values(value))}"
+        )
     if isinstance(tokens, dict) and "account_id" in tokens and tokens["account_id"] is not None and not isinstance(tokens["account_id"], str):
-        raise SystemExit("Codex auth account_id metadata must be a string or null")
+        raise AuthPreflightError("Codex auth account_id metadata must be a string or null")
     sensitive_values = [value.get("OPENAI_API_KEY")]
     if isinstance(tokens, dict):
         sensitive_values.extend(tokens.get(key) for key in ("id_token", "access_token", "refresh_token"))
@@ -109,7 +147,11 @@ def _credential_markers_from_auth(value: Any) -> tuple[str, ...]:
         if child is None:
             continue
         if not isinstance(child, str) or not child:
-            raise SystemExit("Codex auth credential values must be non-empty strings or null")
+            raise AuthPreflightError("Codex auth credential values must be non-empty strings or null")
+        try:
+            child.encode("utf-8")
+        except UnicodeEncodeError:
+            raise AuthPreflightError("Codex auth credential values contain invalid Unicode") from None
         markers.append(child)
     return tuple(markers)
 
@@ -125,11 +167,11 @@ def _read_auth_bytes(auth_file: Path) -> bytes:
     try:
         descriptor = os.open(path, flags)
     except OSError as exc:
-        raise SystemExit("Codex auth file could not be opened safely") from exc
+        raise AuthPreflightError("Codex auth file could not be opened safely") from exc
     try:
         metadata = os.fstat(descriptor)
         if not stat.S_ISREG(metadata.st_mode) or metadata.st_mode & 0o022:
-            raise SystemExit("Codex auth file must be a private regular file")
+            raise AuthPreflightError("Codex auth file must be a private regular file")
         chunks: list[bytes] = []
         remaining = MAX_AUTH_FILE_BYTES + 1
         while remaining:
@@ -140,7 +182,7 @@ def _read_auth_bytes(auth_file: Path) -> bytes:
             remaining -= len(chunk)
         payload = b"".join(chunks)
         if len(payload) > MAX_AUTH_FILE_BYTES:
-            raise SystemExit("Codex auth file is too large")
+            raise AuthPreflightError("Codex auth file is too large")
         return payload
     finally:
         os.close(descriptor)
@@ -150,7 +192,7 @@ def _policy_from_auth_bytes(payload: bytes) -> CredentialPolicy:
     try:
         auth_value = json.loads(payload)
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-        raise SystemExit("Codex auth file could not be read safely") from exc
+        raise AuthPreflightError("Codex auth file could not be read safely") from exc
     return CredentialPolicy(_credential_markers_from_auth(auth_value))
 
 
