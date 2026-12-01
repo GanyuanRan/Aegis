@@ -284,12 +284,10 @@ MIT License。见 [LICENSE](LICENSE)。
 ## 赞助商
 
 <p align="center">
-  <a href="https://www.qiniu.com/ai-open-source-support">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="assets/sponsors/qiniu-logo-white.png" />
-      <img src="assets/sponsors/qiniu-logo-blue.png" alt="七牛云" width="240" />
-    </picture>
-  </a>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/sponsors/qiniu-logo-white.png" />
+    <img src="assets/sponsors/qiniu-logo-blue.png" alt="七牛云" width="240" />
+  </picture>
 </p>
 
 感谢 **[七牛云](https://www.qiniu.com/)** 作为 Aegis 的服务赞助商，通过
