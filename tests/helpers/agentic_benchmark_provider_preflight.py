@@ -33,7 +33,11 @@ PROXY_SCHEMES = {"http", "https", "socks5", "socks5h"}
 MAX_AUTH_FILE_BYTES = 4 * 1024 * 1024
 REQUIRED_AUTH_SEALS = fcntl.F_SEAL_SEAL | fcntl.F_SEAL_SHRINK | fcntl.F_SEAL_GROW | fcntl.F_SEAL_WRITE
 ROOT_AUTH_FIELDS = {"auth_mode", "OPENAI_API_KEY", "tokens", "last_refresh"}
-TOKEN_AUTH_FIELDS = {"id_token", "access_token", "refresh_token", "account_id"}
+# login_owner_id is an opaque per-login value: accepted, and redacted like the
+# tokens. oauth_provenance holds only the OAuth issuer and client id (#112).
+CREDENTIAL_TOKEN_FIELDS = ("id_token", "access_token", "refresh_token", "login_owner_id")
+TOKEN_AUTH_FIELDS = {*CREDENTIAL_TOKEN_FIELDS, "account_id", "oauth_provenance"}
+OAUTH_PROVENANCE_FIELDS = {"issuer", "client_id"}
 CREDENTIAL_PATTERN_SOURCES = (
     rb"\bsk-[A-Za-z0-9_-]{16,}\b",
     rb"\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b",
@@ -118,6 +122,28 @@ class CredentialPolicy:
         return self.__markers
 
 
+def _validate_token_metadata(tokens: dict[Any, Any]) -> None:
+    """Check the shape of the non-token fields inside the auth tokens object."""
+    if tokens.get("account_id") is not None and not isinstance(tokens["account_id"], str):
+        raise AuthPreflightError("Codex auth account_id metadata must be a string or null")
+    owner = tokens.get("login_owner_id")
+    if owner is not None and (not isinstance(owner, str) or not owner):
+        raise AuthPreflightError("Codex auth login_owner_id must be a non-empty string or null")
+    provenance = tokens.get("oauth_provenance")
+    if provenance is None:
+        return
+    if not isinstance(provenance, dict) or any(
+        item is not None and not isinstance(item, str) for item in provenance.values()
+    ):
+        raise AuthPreflightError("Codex auth oauth_provenance must be an object of strings or null")
+    unknown = [key for key in provenance if key not in OAUTH_PROVENANCE_FIELDS]
+    if unknown:
+        values = {item for item in provenance.values() if isinstance(item, str)}
+        raise AuthPreflightError(
+            f"Codex auth contains an unknown oauth_provenance field: {_describe_unknown_fields(unknown, values)}"
+        )
+
+
 def _credential_markers_from_auth(value: Any) -> tuple[str, ...]:
     if not isinstance(value, dict):
         raise AuthPreflightError("Codex auth must be a JSON object")
@@ -137,11 +163,11 @@ def _credential_markers_from_auth(value: Any) -> tuple[str, ...]:
         raise AuthPreflightError(
             f"Codex auth contains an unknown tokens field: {_describe_unknown_fields(unknown_tokens, _auth_string_values(value))}"
         )
-    if isinstance(tokens, dict) and "account_id" in tokens and tokens["account_id"] is not None and not isinstance(tokens["account_id"], str):
-        raise AuthPreflightError("Codex auth account_id metadata must be a string or null")
+    if isinstance(tokens, dict):
+        _validate_token_metadata(tokens)
     sensitive_values = [value.get("OPENAI_API_KEY")]
     if isinstance(tokens, dict):
-        sensitive_values.extend(tokens.get(key) for key in ("id_token", "access_token", "refresh_token"))
+        sensitive_values.extend(tokens.get(key) for key in CREDENTIAL_TOKEN_FIELDS)
     markers: list[str] = []
     for child in sensitive_values:
         if child is None:
