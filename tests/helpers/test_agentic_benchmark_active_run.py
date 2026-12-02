@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import os
 import shutil
@@ -23,7 +24,7 @@ import agentic_benchmark_active_run as active_run
 import agentic_benchmark_scheduler as scheduler_owner
 import agentic_benchmark_process_supervisor as process_supervisor
 import run_agentic_benchmark as benchmark_runner
-from agentic_benchmark_provider_preflight import CredentialPolicy
+from agentic_benchmark_provider_preflight import AuthPreflightError, CredentialPolicy
 
 
 EMPTY_CREDENTIAL_POLICY = CredentialPolicy(())
@@ -421,20 +422,19 @@ if mode == "incomplete":
             self.assertIn("activeInvocation", persisted)
             self.assertEqual(events.read_text(encoding="utf-8").splitlines(), ["checkpoint"])
             self.assertFalse((output_root / "attempts").exists())
+            # Re-running the same batch goes through the supervised worker, as
+            # the real runner does; the user must learn to start a new batch.
+            reserve_request = {"root": str(self.root), "outputRoot": str(output_root), "invocationId": "replacement"}
             with self.assertRaises(SystemExit) as caught:
-                process_supervisor._execute_reserve_invocation(
-                    benchmark_runner,
-                    {
-                        "root": str(self.root),
-                        "outputRoot": str(output_root),
-                        "invocationId": "replacement",
-                        "timeoutSeconds": wall_seconds,
-                    },
-                )
+                process_supervisor.supervise_operation("reserve-invocation", reserve_request, 10.0)
             recovered = json.loads((output_root / "ledger.json").read_text(encoding="utf-8"))
-            self.assertIn("new batch", str(caught.exception))
+            self.assertIn("new --batch-id", str(caught.exception))
             self.assertNotIn("activeInvocation", recovered)
             self.assertEqual(recovered["cumulativeWallSeconds"], batch["wallClockBudgetSeconds"])
+            # A further retry finds the budget spent and gets the same advice.
+            with self.assertRaises(SystemExit) as again:
+                process_supervisor.supervise_operation("reserve-invocation", reserve_request, 10.0)
+            self.assertIn("new --batch-id", str(again.exception))
 
     def test_real_outer_success_settles_after_close_and_summary_with_total_elapsed(self):
         wall_seconds = 1.0
@@ -581,6 +581,27 @@ if mode == "incomplete":
                 )
             self.assertIn("new batch", str(replacement.exception))
             self.assertFalse((output_root / "attempts").exists())
+
+    def test_worker_exit_prints_only_auth_preflight_reasons(self):
+        reason = "Codex auth contains an unknown tokens field: login_owner_id"
+        cases = (
+            (AuthPreflightError(reason), reason),
+            (SystemExit("private worker detail"), None),
+            (RuntimeError("private crash detail"), None),
+        )
+        for raised, printed in cases:
+            with self.subTest(raised=type(raised).__name__):
+                stderr = io.StringIO()
+                with mock.patch.object(sys, "stderr", stderr), self.assertRaises(SystemExit) as caught:
+                    active_run.worker_main(["--worker"], worker=mock.Mock(side_effect=raised))
+                self.assertEqual(caught.exception.code, 70)
+                if printed is None:
+                    self.assertEqual(stderr.getvalue(), "")
+                else:
+                    self.assertIn(printed, stderr.getvalue())
+        with self.assertRaises(SystemExit) as passthrough:
+            active_run.worker_main(["--worker"], worker=mock.Mock(side_effect=SystemExit(75)))
+        self.assertEqual(passthrough.exception.code, 75)
 
 
 if __name__ == "__main__":

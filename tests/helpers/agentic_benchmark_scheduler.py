@@ -12,6 +12,14 @@ from typing import Any, Callable
 
 from agentic_benchmark_atomic import atomic_json as _atomic_json
 
+# Exit code a supervised worker uses when the batch itself can no longer run,
+# so the parent can tell the user to start a new batch without relaying text.
+BATCH_NOT_RESUMABLE_EXIT = 76
+
+
+class BatchNotResumableError(SystemExit):
+    """This batch can never run again; only a new batch id can continue."""
+
 
 INVALID_REASONS = {
     "timeout",
@@ -527,11 +535,13 @@ def reserve_invocation(
         del ledger["activeInvocation"]
         _set_status(ledger, "stopped", "interrupted-active-invocation-reservation-consumed")
         _atomic_json(ledger_path, ledger)
-        raise SystemExit("interrupted active invocation consumed its reservation; prepare a new batch")
-    _require("wallClockOverrun" not in ledger, "benchmark cannot start after a wall-clock deadline overrun")
+        raise BatchNotResumableError("interrupted active invocation consumed its reservation; prepare a new batch")
+    if "wallClockOverrun" in ledger:
+        raise BatchNotResumableError("benchmark cannot start after a wall-clock deadline overrun; prepare a new batch")
     pre_invocation = float(ledger["cumulativeWallSeconds"])
     reservation = float(batch["wallClockBudgetSeconds"]) - pre_invocation
-    _require(reservation > 0, "benchmark cumulative wall-clock budget is exhausted")
+    if reservation <= 0:
+        raise BatchNotResumableError("benchmark cumulative wall-clock budget is exhausted; prepare a new batch")
     ledger["activeInvocation"] = {
         "invocationId": invocation_id,
         "preInvocationCumulativeWallSeconds": pre_invocation,

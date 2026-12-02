@@ -408,13 +408,85 @@ class RunnerContractTest(unittest.TestCase):
         self.assertFalse(metadata_exposed)
         self.assertEqual(metadata, "account-metadata-value chatgpt-account-login")
 
+    def test_login_owner_id_is_redacted_and_oauth_provenance_is_metadata(self):
+        # Recent Codex logins write both fields (#112): login_owner_id is an
+        # opaque per-login value, oauth_provenance holds the issuer/client id.
+        root = Path(__file__).resolve().parents[2]
+        tokens = {
+            "access_token": "abc",
+            "login_owner_id": "owner-value-123",
+            "oauth_provenance": {"issuer": "https://auth.example", "client_id": "client-xyz"},
+        }
+        with tempfile.TemporaryDirectory(prefix="agentic-auth-login-owner-test-", dir=root / ".tmp") as value:
+            auth = Path(value) / "auth.json"
+            auth.write_text(json.dumps({"tokens": tokens}), encoding="utf-8")
+            auth.chmod(0o600)
+            policy = freeze_credential_policy(auth)
+        redacted, exposed = redact_credential_output("session owner-value-123", policy)
+        self.assertTrue(exposed)
+        self.assertNotIn("owner-value-123", redacted)
+        metadata, metadata_exposed = redact_credential_output("https://auth.example client-xyz", policy)
+        self.assertFalse(metadata_exposed)
+        self.assertEqual(metadata, "https://auth.example client-xyz")
+
+    def test_login_owner_and_oauth_provenance_shapes_are_validated(self):
+        root = Path(__file__).resolve().parents[2]
+        cases = (
+            ({"login_owner_id": 7}, "Codex auth login_owner_id must be a non-empty string or null"),
+            ({"login_owner_id": ""}, "Codex auth login_owner_id must be a non-empty string or null"),
+            ({"oauth_provenance": "issuer"}, "Codex auth oauth_provenance must be an object of strings or null"),
+            ({"oauth_provenance": {"issuer": 1}}, "Codex auth oauth_provenance must be an object of strings or null"),
+            (
+                {"oauth_provenance": {"issuer": "i", "client_secret": "private-value"}},
+                "Codex auth contains an unknown oauth_provenance field: client_secret",
+            ),
+            # A key that equals a credential elsewhere in the file must not be echoed.
+            (
+                {"access_token": "leaked_secret_name", "oauth_provenance": {"leaked_secret_name": "x"}},
+                "Codex auth contains an unknown oauth_provenance field: <unprintable field name>",
+            ),
+            (
+                {"login_owner_id": "leaked_secret_name", "oauth_provenance": {"leaked_secret_name": "x"}},
+                "Codex auth contains an unknown oauth_provenance field: <unprintable field name>",
+            ),
+        )
+        for tokens, message in cases:
+            with self.subTest(tokens=tokens), tempfile.TemporaryDirectory(
+                prefix="agentic-auth-provenance-test-", dir=root / ".tmp"
+            ) as value:
+                auth = Path(value) / "auth.json"
+                auth.write_text(json.dumps({"tokens": tokens}), encoding="utf-8")
+                auth.chmod(0o600)
+                with self.assertRaises(SystemExit) as caught:
+                    freeze_credential_policy(auth)
+            self.assertEqual(str(caught.exception), message)
+            self.assertNotIn("private-value", str(caught.exception))
+            self.assertNotIn("leaked_secret_name", str(caught.exception))
+            self.assertIsInstance(caught.exception, agentic_benchmark_provider_preflight.AuthPreflightError)
+
     def test_every_unknown_auth_path_fails_before_a_frozen_mount_exists(self):
         root = Path(__file__).resolve().parents[2]
         cases = (
-            ({"session": "private-value"}, "Codex auth contains an unknown root field"),
-            ({"bearer": "private-value"}, "Codex auth contains an unknown root field"),
-            ({"profile_name": "ordinary-metadata"}, "Codex auth contains an unknown root field"),
-            ({"tokens": {"session": "private-value"}}, "Codex auth contains an unknown tokens field"),
+            ({"session": "private-value"}, "Codex auth contains an unknown root field: session"),
+            ({"bearer": "private-value"}, "Codex auth contains an unknown root field: bearer"),
+            ({"profile_name": "ordinary-metadata"}, "Codex auth contains an unknown root field: profile_name"),
+            ({"tokens": {"session": "private-value"}}, "Codex auth contains an unknown tokens field: session"),
+            (
+                {"tokens": {"access_token": "private-value", "login_hint": "x", "device_code": "y"}},
+                "Codex auth contains an unknown tokens field: device_code, login_hint",
+            ),
+            (
+                {"tokens": {"eyJprivate-value.Secret": "x"}},
+                "Codex auth contains an unknown tokens field: <unprintable field name>",
+            ),
+            (
+                {"tokens": {"refresh_token": "leaked_secret_name", "leaked_secret_name": "x"}},
+                "Codex auth contains an unknown tokens field: <unprintable field name>",
+            ),
+            (
+                {"OPENAI_API_KEY": "leaked_secret_name", "leaked_secret_name": "x"},
+                "Codex auth contains an unknown root field: <unprintable field name>",
+            ),
         )
         for payload, message in cases:
             with self.subTest(field=next(iter(payload))), tempfile.TemporaryDirectory(
@@ -427,6 +499,8 @@ class RunnerContractTest(unittest.TestCase):
                     freeze_auth_file(auth)
             self.assertEqual(str(caught.exception), message)
             self.assertNotIn("private-value", str(caught.exception))
+            self.assertNotIn("leaked_secret_name", str(caught.exception))
+            self.assertIsInstance(caught.exception, agentic_benchmark_provider_preflight.AuthPreflightError)
 
     def test_unpaired_surrogate_auth_fails_safely_without_creating_an_artifact(self):
         root = Path(__file__).resolve().parents[2]
@@ -441,7 +515,8 @@ class RunnerContractTest(unittest.TestCase):
             after = set(Path("/proc/self/fd").iterdir())
             self.assertEqual(before, after)
             self.assertEqual(list(directory.iterdir()), [auth])
-        self.assertEqual(str(caught.exception), "credential markers contain invalid Unicode")
+        self.assertEqual(str(caught.exception), "Codex auth credential values contain invalid Unicode")
+        self.assertIsInstance(caught.exception, agentic_benchmark_provider_preflight.AuthPreflightError)
 
     def test_frozen_auth_memfd_crosses_a_worker_boundary_and_detects_source_rotation(self):
         root = Path(__file__).resolve().parents[2]

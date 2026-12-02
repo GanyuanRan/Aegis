@@ -543,6 +543,7 @@ class SchedulerTest(unittest.TestCase):
                 scheduler.reserve_invocation(frozen, persisted, ledger_path, "invocation-2")
             recovered = json.loads(ledger_path.read_text(encoding="utf-8"))
         self.assertIn("new batch", str(caught.exception))
+        self.assertIsInstance(caught.exception, scheduler.BatchNotResumableError)
         self.assertNotIn("activeInvocation", recovered)
         self.assertEqual(recovered["cumulativeWallSeconds"], 0.1)
 
