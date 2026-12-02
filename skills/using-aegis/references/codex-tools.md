@@ -57,8 +57,14 @@ requires `task_name` (lowercase letters, digits and underscores only), and
 rejects `fork_context`, so a V2 call looks like:
 
 ```text
-spawn_agent(task_name="code_review", agent_type="worker", message=..., fork_turns="none")
+spawn_agent(task_name="code_review", message=..., fork_turns="none")
 ```
+
+Give each concurrently running child its own `task_name` (for example
+`code_review_1`, `code_review_2`): a name already in use under the same parent
+is rejected. Codex shows `agent_type` in the `spawn_agent` schema only when
+agent roles are configured; when the schema offers it, add
+`agent_type="worker"`, otherwise omit it.
 
 Fork only when a skill's packet explicitly needs the surrounding conversation.
 
