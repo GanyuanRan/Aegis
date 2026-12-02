@@ -281,6 +281,19 @@ architecture- and evidence-focused method layer。
 
 MIT License。见 [LICENSE](LICENSE)。
 
+## 赞助商
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/sponsors/qiniu-logo-white.png" />
+    <img src="assets/sponsors/qiniu-logo-blue.png" alt="七牛云" width="240" />
+  </picture>
+</p>
+
+感谢 **[七牛云](https://www.qiniu.com/)** 作为 Aegis 的服务赞助商，通过
+[七牛云 AI 开源项目扶持计划](https://www.qiniu.com/ai-open-source-support)
+为项目提供算力支持。
+
 ## AI编程工具Aegis_QQ交流群：694329785
 
 <p align="center">
