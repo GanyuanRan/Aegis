@@ -262,6 +262,22 @@ class ParseCodexSkillsTests(unittest.TestCase):
 
         self.assertEqual(list(MODULE.iter_loaded_skills(lines)), [])
 
+    def test_counts_skill_printed_by_a_partly_failed_compound_read(self) -> None:
+        # One command reads a skill and a missing file; the shell exits 1,
+        # but the skill's frontmatter in the output proves it was loaded.
+        lines = [
+            "exec",
+            "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command "
+            "\"Get-Content 'C:/Users/Example/.agents/skills/aegis/brainstorming/SKILL.md'; "
+            "Get-Content 'docs/current/README.md'\" in X:\\repo\\project",
+            " exited 1 in 300ms:",
+            *successful_result("brainstorming")[1:],
+            "Get-Content : Cannot find path 'X:\\repo\\project\\docs\\current\\README.md'",
+        ]
+
+        self.assertEqual(list(MODULE.iter_loaded_skills(lines)), ["brainstorming"])
+        self.assertEqual(MODULE.first_skill_load_line(lines, "brainstorming"), 2)
+
     def test_matches_parallel_success_results_by_frontmatter(self) -> None:
         lines = [
             "exec",

@@ -214,10 +214,15 @@ def extract_skill_names_from_result(lines: list[str]) -> list[str]:
     return skills
 
 
-def iter_successful_skill_results(lines: list[str]) -> Iterator[tuple[int, str]]:
+def iter_skill_results(lines: list[str]) -> Iterator[tuple[int, str]]:
+    """Yield skills whose frontmatter appears in an exec result.
+
+    The exit status is not required to be success: a compound read can print
+    the skill and then fail on another file. The printed frontmatter is the
+    proof of loading, so a failed read without it still counts for nothing.
+    """
     for index, line in enumerate(lines):
-        status = RESULT_STATUS_RE.match(line)
-        if not status or status.group("status").lower() != "succeeded":
+        if not RESULT_STATUS_RE.match(line):
             continue
 
         result_lines: list[str] = []
@@ -233,7 +238,7 @@ def iter_successful_skill_results(lines: list[str]) -> Iterator[tuple[int, str]]
 
 
 def iter_skill_load_events(lines: Iterable[str]) -> Iterator[tuple[int, str]]:
-    """Yield reads whose successful result proves the requested skill was loaded."""
+    """Yield reads whose result prints the requested skill's frontmatter."""
 
     materialized = list(lines)
     attempts = [
@@ -244,7 +249,7 @@ def iter_skill_load_events(lines: Iterable[str]) -> Iterator[tuple[int, str]]:
     ]
     confirmed_attempts: set[int] = set()
 
-    for result_line, skill in iter_successful_skill_results(materialized):
+    for result_line, skill in iter_skill_results(materialized):
         candidates = [
             attempt
             for attempt in attempts
