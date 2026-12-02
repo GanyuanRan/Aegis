@@ -215,11 +215,21 @@ The other five are `discriminator` cases with matching outcomes:
   attempts completed the migration and noted the stale handoff claim in
   progress messages, but neither final response restated that correction.
 
-The known matrix-v7 scoring asymmetry below also applies here. The contributor
-reports that two Aegis-arm passes in this batch (`quick-bug-boundary` and
-`tiny-source-boundary`) get the required pre-edit tag only through the bare
-label; see #111. The pass rates and the interval
-reported under Measurement Status below count those two passes.
+The known matrix-v7 scoring asymmetry below also applies here. A contributor's
+check of this batch's private raw outputs, with the same method as
+[#111](https://github.com/GanyuanRan/Aegis/issues/111), indicates that two
+Aegis-arm passes (`quick-bug-boundary` and `tiny-source-boundary`) appear to
+depend on the bare label "change necessity": with it masked, the required
+pre-edit tag remains in two of the four cases checked (the quick-bug and
+tiny-source pairs) in the Aegis arm, the same number the baseline arm passes (in
+these cases the baseline arm's only failing check is the same pre-edit check).
+This was inferred from the tag check only: the full scorer was not re-run, and
+the check compares tags and does not assess whether each message states a
+concrete rationale. Each case and arm is a single observation. As of this
+writing, maintainers have not independently re-run it, and the frozen scores are
+unchanged: the pass rates and the interval reported under Measurement Status
+below count those two passes. Method and limits are in the
+[benchmark baseline](../docs/current/AEGIS_AGENTIC_BENCHMARK_BASELINE.md).
 
 Two further `standard-held-out` batches of the same tag and settings were run
 afterwards as private diagnostic replication. They are not published or
