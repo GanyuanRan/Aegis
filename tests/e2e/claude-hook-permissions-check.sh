@@ -27,20 +27,39 @@ assert_mode() {
 assert_mode "hooks/run-hook.cmd" "100755"
 assert_mode "hooks/session-start" "100755"
 
-command="$(
-    "${PYTHON_CMD[@]}" - <<'PY'
+hook_field() {
+    "${PYTHON_CMD[@]}" - "$1" <<'PY'
 import json
+import sys
 from pathlib import Path
 
 data = json.loads(Path("hooks/hooks.json").read_text(encoding="utf-8"))
-print(data["hooks"]["SessionStart"][0]["hooks"][0]["command"])
+print(data["hooks"]["SessionStart"][0]["hooks"][0].get(sys.argv[1], ""))
 PY
-)"
+}
 
-if [[ "$command" != '"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.cmd" session-start' ]]; then
-    echo "[FAIL] Claude Code SessionStart hook must use hooks/run-hook.cmd"
-    echo "  got: $command"
-    exit 1
-fi
+# assert_field FIELD EXPECTED LABEL
+assert_field() {
+    local actual
+    actual="$(hook_field "$1")"
+    actual="${actual%$'\r'}"
+    if [[ "$actual" != "$2" ]]; then
+        echo "[FAIL] $3"
+        echo "  got: $actual"
+        exit 1
+    fi
+    echo "[PASS] $3"
+}
 
-echo "[PASS] Claude Code SessionStart hook uses hooks/run-hook.cmd"
+assert_field command '"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.cmd" session-start' \
+    "Claude Code SessionStart hook uses hooks/run-hook.cmd"
+# A leading quoted path breaks both Windows fallback shells: PowerShell parses
+# it as a string expression and CMD.exe strips the quotes when the path holds
+# a metacharacter. shell=bash makes Claude Code (2.1.81+) dispatch through Git
+# Bash; older versions ignore the key.
+assert_field shell 'bash' \
+    "Claude Code SessionStart hook declares shell=bash"
+# Hosts that run hook commands through PowerShell and honour the powershell key
+# need the call operator in front of the quoted path.
+assert_field powershell '& "${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.cmd" session-start' \
+    "SessionStart hook provides a PowerShell call-operator form"
