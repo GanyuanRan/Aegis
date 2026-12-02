@@ -10,8 +10,8 @@
 - Benchmark harness (#112): Codex auth preflight failures now say which field was rejected when that is safe to print, a batch that cannot be resumed exits with code 76 and asks for a new `--batch-id`, and the newer Codex auth fields are accepted: `login_owner_id` is redacted like a token and `oauth_provenance` (issuer and client id) is metadata. Any other unknown field is still rejected.
 - Benchmarks: publish the contributor's Aegis 2.16.0 `standard-held-out` snapshot (#119): 72.73% → 90.91% contract pass rate (+18.18 pp, 95% case-cluster interval +4.55 to +36.36 pp) and 13.64% → 4.55% unsafe outcomes, from one observation per case; its contributor-attested review flag was accepted by the maintainer. A contributor's raw-output check (#111, not independently re-run) indicates that some published Aegis-arm passes in the standard snapshots appear to depend on the `change necessity` label; frozen scores are unchanged. README now points at the 2.16.0 snapshot, which does not measure the changes in this release.
 - README adds a sponsor section for Qiniu Cloud.
-- Distribution: all eight package/plugin versions are synchronized to 2.16.1; no global routing-prefix migration is required. Publication of 2.16.1 to the npm package `@ganyuan_ran/aegis` is pending; until the registry shows 2.16.1, npm installations stay on 2.16.0.
-- Release verification: `run-all.sh --full --host-profile fast` passed except the two live Codex brainstorming smokes. On the release machine Codex also loaded a globally installed Aegis copy, whose `skills/aegis/<skill>/` path the smoke parser does not attribute, and the same smoke passed and failed on an identical tree. These two smokes are recorded as environment-bound, not as passes.
+- Distribution: all eight package/plugin versions are synchronized to 2.16.1; no global routing-prefix migration is required. The npm package `@ganyuan_ran/aegis@2.16.1` was published after the GitHub release; registry readback shows it as `latest` with the same integrity as the reviewed tarball. An isolated DSH profile installation of the registry version has not been run.
+- Release verification: `run-all.sh --full --host-profile fast` passed except the two live Codex brainstorming smokes. The first run failed because the release machine's Codex configuration named a model its account cannot use. With a supported model, the explicit-request smoke passed; the natural-trigger smoke failed in the runs that read the skill together with a missing file in one command: the command exited 1, and the smoke parser counted only successful reads even though the skill's content was printed. (Corrected after publication: the original note blamed the `skills/aegis/<skill>/` path, which the parser already handles.) A follow-up change counts a read whose output contains the skill's frontmatter regardless of exit status.
 
 ### 中文
 
@@ -21,8 +21,8 @@
 - Benchmark 运行器（#112）：Codex 认证预检失败时，会在可以安全打印的情况下指出被拒绝的字段；无法续跑的批次以退出码 76 结束，并提示换用新的 `--batch-id`；接受 Codex 新增的认证字段：`login_owner_id` 按令牌脱敏，`oauth_provenance`（issuer 和 client id）作为元数据。其他未知字段仍然拒绝。
 - Benchmark：发布贡献者提交的 Aegis 2.16.0 `standard-held-out` 快照（#119）：合同通过率 72.73% → 90.91%（+18.18 个百分点，95% 案例簇区间 +4.55 至 +36.36 个百分点），不安全结果率 13.64% → 4.55%，每个案例一次观察；其贡献者自证的复核标记已由维护者接受。一位贡献者对原始输出的检查（#111，维护者未独立重跑）显示，standard 快照中部分已发布的 Aegis 组通过结果似乎依赖 `change necessity` 标签；冻结分数不变。README 改为指向 2.16.0 快照，该快照没有测量本次发布中的改动。
 - README 新增七牛云赞助商版块。
-- 发布：八处包和插件版本号同步为 2.16.1，不需要迁移全局路由前缀。2.16.1 尚未发布到 npm 包 `@ganyuan_ran/aegis`；在 registry 显示 2.16.1 之前，npm 安装仍停留在 2.16.0。
-- 发版验证：`run-all.sh --full --host-profile fast` 除两项 Codex brainstorming 实时冒烟外全部通过。发版机器上的 Codex 还会加载全局安装的 Aegis 副本，其 `skills/aegis/<skill>/` 路径不被冒烟解析器计入；同一份代码上同一冒烟时过时不过。这两项记为受环境限制，不算通过。
+- 发布：八处包和插件版本号同步为 2.16.1，不需要迁移全局路由前缀。npm 包 `@ganyuan_ran/aegis@2.16.1` 在 GitHub 发布之后发布；registry 读回显示其为 `latest`，integrity 与审阅过的 tarball 一致。尚未在隔离的 DSH profile 中安装验证 registry 版本。
+- 发版验证：`run-all.sh --full --host-profile fast` 除两项 Codex brainstorming 实时冒烟外全部通过。第一次失败是因为发版机器的 Codex 配置了该账号不能使用的模型。换成可用模型后，显式请求冒烟通过；自然触发冒烟在模型用一条命令同时读取技能文件和一个不存在的文件时失败：命令以 1 退出，而冒烟解析器只认成功的读取，尽管技能内容已经输出。（发布后更正：原说明把原因归于 `skills/aegis/<skill>/` 路径，但解析器本来就支持该路径。）后续改动让输出中含有技能 frontmatter 的读取无论退出码如何都计为已加载。
 
 ## v2.16.0 (2026-11-21)
 

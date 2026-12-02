@@ -160,7 +160,7 @@ can install the npm release explicitly:
 
 ```bash
 npm view @ganyuan_ran/aegis version maintainers
-dsh plugin --profile web add @ganyuan_ran/aegis@2.16.0
+dsh plugin --profile web add @ganyuan_ran/aegis@2.16.1
 ```
 
 For migration, inspect the profile and remove its existing `aegis` Git dependency
@@ -413,7 +413,7 @@ To migrate from Git to npm in the same CLI-managed profile:
 
 ```bash
 dsh plugin --profile web remove aegis
-dsh plugin --profile web add @ganyuan_ran/aegis@2.16.0
+dsh plugin --profile web add @ganyuan_ran/aegis@2.16.1
 ```
 
 Only remove `aegis` after confirming that it is the intended Git installation.
