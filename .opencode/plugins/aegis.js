@@ -320,8 +320,10 @@ const resolveSkillSource = (homeDir) => {
 const ROUTING_GUARD_MARKER = 'AEGIS_ROUTING_GUARD';
 // Opening of the injected bootstrap part. Deduplication matches a text part
 // that starts with it, so user text that merely mentions the tag name cannot
-// suppress injection.
-export const BOOTSTRAP_HEAD = '<EXTREMELY_IMPORTANT>\nYou have Aegis.';
+// suppress injection. Not exported: OpenCode's legacy plugin loader treats
+// every module export as a plugin and rejects any export that is not a
+// function, which would stop the whole plugin from registering.
+const BOOTSTRAP_HEAD = '<EXTREMELY_IMPORTANT>\nYou have Aegis.';
 
 // Update self-check: OpenCode caches git plugins under
 // ~/.cache/opencode/packages/<key>/node_modules/<pkg> via Bun and does not

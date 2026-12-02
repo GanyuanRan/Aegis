@@ -120,6 +120,19 @@ else
 fi
 chmod 600 "$home/.config/aegis/config.toml"
 
+# A non-bash shell can carry a stale or bogus $BASH, e.g. the wrapper's own
+# path when it is exec'ed directly. The wrapper must not re-exec that value
+# (which loops) and must fall back to bash instead.
+posix_sh="$(command -v sh || true)"
+if [[ -n "$posix_sh" ]] && [[ -z "$(env -i "$posix_sh" -c 'echo "${BASH:-}"')" ]] \
+    && command -v timeout >/dev/null 2>&1; then
+    home="$(make_home bogus-bash)"
+    run_hook "$home" "${PATH:-}" env BASH="$WRAPPER" timeout 10 "$posix_sh" "$WRAPPER" session-start
+    assert_injects "run-hook.cmd ignores a \$BASH that is not a bash binary"
+else
+    echo "  [SKIP] bogus \$BASH: needs a non-bash sh and timeout"
+fi
+
 # Child-process count needs Linux strace (Git for Windows ships an unrelated
 # strace.exe with different options).
 if [[ "$(uname -s)" == Linux ]] && command -v strace >/dev/null 2>&1; then

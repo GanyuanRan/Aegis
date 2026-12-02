@@ -91,7 +91,10 @@ esac
 SCRIPT_NAME="$1"
 shift
 # Under bash, re-use the running interpreter instead of looking bash up on PATH.
-if [ -n "${BASH:-}" ]; then
-    exec "$BASH" "${SCRIPT_DIR}/${SCRIPT_NAME}" "$@"
-fi
+# $BASH is not always a bash binary: when this file is exec'ed directly it can
+# be the script path itself (an endless re-exec), and a bash started without
+# PATH can report the login shell (e.g. zsh). Only trust a bash or sh path.
+case "${BASH:-}" in
+  */bash|*/sh) exec "$BASH" "${SCRIPT_DIR}/${SCRIPT_NAME}" "$@" ;;
+esac
 exec bash "${SCRIPT_DIR}/${SCRIPT_NAME}" "$@"

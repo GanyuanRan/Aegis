@@ -45,7 +45,7 @@ When a skill says to dispatch a reviewer subagent:
 3. Fill any template placeholders (`{BASE_SHA}`, `{WHAT_WAS_IMPLEMENTED}`, etc.)
 4. Spawn a `worker` agent with the filled content as the `message`
 
-| Skill instruction | Codex equivalent |
+| Skill instruction | Codex equivalent (v1 `spawn_agent`) |
 |-------------------|------------------|
 | reviewer subagent with `requesting-code-review/code-reviewer.md` | `spawn_agent(agent_type="worker", message=...)` with the filled template, started fresh |
 | `Task tool (general-purpose)` with inline prompt | `spawn_agent(message=...)` with the same prompt, started fresh |
@@ -53,10 +53,11 @@ When a skill says to dispatch a reviewer subagent:
 Start reviewers and implementers with a fresh context, not a fork of this
 thread. The v1 tool starts fresh unless `fork_context=true`. MultiAgentV2
 `spawn_agent` forks the full thread history when `fork_turns` is omitted,
-requires `task_name`, and rejects `fork_context`, so a V2 call looks like:
+requires `task_name` (lowercase letters, digits and underscores only), and
+rejects `fork_context`, so a V2 call looks like:
 
 ```text
-spawn_agent(task_name="code-review", agent_type="worker", message=..., fork_turns="none")
+spawn_agent(task_name="code_review", agent_type="worker", message=..., fork_turns="none")
 ```
 
 Fork only when a skill's packet explicitly needs the surrounding conversation.
