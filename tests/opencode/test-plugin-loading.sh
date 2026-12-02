@@ -62,6 +62,27 @@ else
     exit 1
 fi
 
+# Test 4b: OpenCode's legacy plugin loader treats every export as a plugin and
+# throws on any export that is not a function, which registers nothing. Keep
+# every export callable.
+echo "Test 4b: Checking every plugin export is a function..."
+if node --input-type=module <<'EOF'
+import { pathToFileURL } from 'url';
+
+const module = await import(pathToFileURL(process.env.AEGIS_PLUGIN_FILE).href);
+const bad = Object.entries(module).filter(([, value]) => typeof value !== 'function').map(([name]) => name);
+if (bad.length) {
+    console.error(`  non-function exports: ${bad.join(', ')}`);
+    process.exit(1);
+}
+EOF
+then
+    echo "  [PASS] Every plugin export is a function"
+else
+    echo "  [FAIL] Plugin exports a non-function value (OpenCode would not register the plugin)"
+    exit 1
+fi
+
 # Test 5: Verify bootstrap text does not reference a hardcoded skills path
 echo "Test 5: Checking bootstrap does not advertise a wrong skills path..."
 if grep -q 'configDir}/skills/aegis/' "$AEGIS_PLUGIN_FILE"; then
@@ -221,6 +242,19 @@ check('readonly tools are exempt', !out.output.includes('AEGIS_ROUTING_GUARD'));
 out = { title: '', output: 'ok' };
 await after({ tool: 'bash', sessionID: 's3', callID: 'c2', args: {} }, out);
 check('guard still flags later work', out.output.includes('AEGIS_ROUTING_GUARD'));
+
+// Bootstrap injection: dedupe on Aegis's own bootstrap part, never on user text.
+const transform = hooks['experimental.chat.messages.transform'];
+const userMessage = (text) => ({ info: { role: 'user' }, parts: [{ id: 'p1', type: 'text', text }] });
+const isBootstrap = (part) => part.type === 'text' && part.text.startsWith('<EXTREMELY_IMPORTANT>\nYou have Aegis.');
+let msgs = { messages: [userMessage('hello')] };
+await transform({}, msgs);
+check('bootstrap injected into first user message', msgs.messages[0].parts.length === 2 && isBootstrap(msgs.messages[0].parts[0]));
+await transform({}, msgs);
+check('bootstrap injected only once', msgs.messages[0].parts.filter(isBootstrap).length === 1);
+msgs = { messages: [userMessage('is there an EXTREMELY_IMPORTANT block in your context?')] };
+await transform({}, msgs);
+check('user text mentioning the tag name does not suppress bootstrap', msgs.messages[0].parts.length === 2 && isBootstrap(msgs.messages[0].parts[0]));
 EOF
 if [ $? -ne 0 ]; then
     exit 1

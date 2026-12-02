@@ -82,8 +82,19 @@ if "%NORMALIZED:~-1%"=="\" set "NORMALIZED=%NORMALIZED:~0,-1%"
 exit /b 0
 CMDBLOCK
 
-# Unix: run the named script directly
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+# Unix: run the named script directly. No dirname or subshell: the hook can
+# start with a broken or empty PATH, and every fork is costly under Git Bash.
+case "$0" in
+  */*) SCRIPT_DIR="${0%/*}" ;;
+  *) SCRIPT_DIR="." ;;
+esac
 SCRIPT_NAME="$1"
 shift
+# Under bash, re-use the running interpreter instead of looking bash up on PATH.
+# $BASH is not always a bash binary: when this file is exec'ed directly it can
+# be the script path itself (an endless re-exec), and a bash started without
+# PATH can report the login shell (e.g. zsh). Only trust a bash or sh path.
+case "${BASH:-}" in
+  */bash|*/sh) exec "$BASH" "${SCRIPT_DIR}/${SCRIPT_NAME}" "$@" ;;
+esac
 exec bash "${SCRIPT_DIR}/${SCRIPT_NAME}" "$@"

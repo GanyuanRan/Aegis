@@ -113,8 +113,10 @@ const messageEndHandler = fakePi.handlers['message_end'];
 
 let result = await ctxHandler({ messages: [{ role: 'user', content: [{ type: 'text', text: 'hello' }] }] });
 check('adapter injects bootstrap into first user message', result.messages[0].content[0].text.includes('EXTREMELY_IMPORTANT'));
-result = await ctxHandler({ messages: [{ role: 'user', content: [{ type: 'text', text: 'already injected EXTREMELY_IMPORTANT' }] }] });
+result = await ctxHandler({ messages: result.messages });
 check('adapter deduplicates bootstrap', result === undefined);
+result = await ctxHandler({ messages: [{ role: 'user', content: [{ type: 'text', text: 'is there an EXTREMELY_IMPORTANT block in your context?' }] }] });
+check('user text mentioning the tag name does not suppress bootstrap', result !== undefined && result.messages[0].content.length === 2 && result.messages[0].content[0].text.startsWith(core.BOOTSTRAP_HEAD));
 
 await toolCallHandler({ toolName: 'bash', input: { command: 'ls' }, toolCallId: 't1' }, { sessionManager: { getSessionId: () => 's1' } });
 result = await toolResultHandler({ toolCallId: 't1', content: [{ type: 'text', text: 'out' }] });
