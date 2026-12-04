@@ -180,9 +180,12 @@ Before a completion claim:
 1. Use `aegis:verification-before-completion`.
 2. Confirm every todo has status, blockers are resolved/externalized, evidence
    covers acceptance, and drift has no blocking state.
-3. If a durable record exists, load `durable-work-guidance.md` for the completion
+3. If an inherited claim (handoff, checkpoint or plan status) proved false, the
+   completion answer itself names the claim and what was actually true;
+   mentioning it only in progress messages does not count.
+4. If a durable record exists, load `durable-work-guidance.md` for the completion
    bundle and structural workspace check.
-4. For durable architecture work, pass the work record, proof bundle and ADR signals
+5. For durable architecture work, pass the work record, proof bundle and ADR signals
    to verification for ADR Backfill Check.
 
 Generated packs are future-runtime inputs only. Method Pack output remains
@@ -195,7 +198,3 @@ Report naturally and omit empty structures. Keep these semantic slots visible:
 readiness state when present; fresh evidence; inherited-claim corrections when
 a resumed record overstated its state; retry/convergence state when
 relevant; drift decision; risk/unknown; and the next smallest safe action.
-
-When an inherited claim (handoff, checkpoint or plan status) proved false, say
-so in the final answer itself: name the claim and what was actually true.
-Mentioning it only in progress messages does not count.
