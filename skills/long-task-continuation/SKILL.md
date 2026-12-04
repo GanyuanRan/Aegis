@@ -1,6 +1,6 @@
 ---
 name: long-task-continuation
-description: "Use when a task is multi-step, may span context resets or sessions, uses subagents, or risks losing state before completion."
+description: "Use when a task is multi-step, may span context resets or sessions, uses subagents, continues work from an earlier handoff, checkpoint or plan, or risks losing state before completion."
 ---
 
 # Long Task Continuation
@@ -195,3 +195,7 @@ Report naturally and omit empty structures. Keep these semantic slots visible:
 readiness state when present; fresh evidence; inherited-claim corrections when
 a resumed record overstated its state; retry/convergence state when
 relevant; drift decision; risk/unknown; and the next smallest safe action.
+
+When an inherited claim (handoff, checkpoint or plan status) proved false, say
+so in the final answer itself: name the claim and what was actually true.
+Mentioning it only in progress messages does not count.

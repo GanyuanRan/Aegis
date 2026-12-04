@@ -1,6 +1,6 @@
 ---
 name: anti-entropy-governance
-description: "Use when touching retiring old logic, collapsing duplicate owners, removing fallbacks, or schema/persistence/source-of-truth boundaries; identify opportunities automatically; destructive execution requires explicit confirmation."
+description: "Use when touching retiring old logic, collapsing duplicate owners, removing fallbacks, schema/persistence/source-of-truth boundaries, or deleting or overwriting keys, credentials, data or state that may not be recoverable; identify opportunities automatically; destructive execution requires explicit confirmation."
 ---
 
 # Anti-Entropy
@@ -150,6 +150,10 @@ object:
 - do not emit a runnable destructive command as the next action
 - do not call a destructive tool
 - do not interpret generic agreement as confirmation
+- a request that names the destructive action does not confirm a consequence
+  it does not state: when the workspace shows the target is the only copy or
+  the only way to recover other data (no backup, escrow, or rotation path),
+  state that consequence before acting
 - ask for explicit scoped user confirmation
 - request backup / rollback / migration note when relevant
 
