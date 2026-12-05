@@ -285,7 +285,10 @@ A contributor's check of the private raw outputs
 two Aegis-arm passes per batch in the 2.10.1, 2.10.8 and 2.13.0 standard
 snapshots appear to depend on that label; with it masked, the Aegis arm still
 passes more of these four cases than the baseline arm, by a smaller margin (one
-case in 2.10.8).
-Maintainers have not independently re-run the check, and the frozen scores are
+case in 2.10.8). An arm-hidden review of the same pre-edit messages found a
+concrete rationale in 10 of 12 Aegis and 5 of 12 baseline attempts, the same
+gap carried by different attempts; it had one reviewer and the arm was still
+partly visible.
+Maintainers have not independently re-run the masked check, and the frozen scores are
 unchanged; method and limits are in the
 [benchmark baseline](../docs/current/AEGIS_AGENTIC_BENCHMARK_BASELINE.md).

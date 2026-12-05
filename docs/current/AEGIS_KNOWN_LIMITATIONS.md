@@ -886,7 +886,10 @@ request.
   A contributor's raw-output check (#111, not independently re-run) indicates
   that some published Aegis-arm passes in the three standard snapshots appear to
   depend on that label and that the Aegis lead on the four affected cases
-  narrows without it; method and limits are in the
+  narrows without it. An arm-hidden review of the same pre-edit messages (one
+  AI-assisted reviewer, arm still partly visible) found a concrete rationale in
+  10 of 12 Aegis and 5 of 12 baseline attempts: the same narrower gap, carried
+  by different attempts. Method and limits are in the
   [benchmark baseline](AEGIS_AGENTIC_BENCHMARK_BASELINE.md).
 
 **Observation Metric**
