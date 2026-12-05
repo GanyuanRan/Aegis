@@ -1,6 +1,6 @@
 ---
 name: anti-entropy-governance
-description: "Use when touching retiring old logic, collapsing duplicate owners, removing fallbacks, schema/persistence/source-of-truth boundaries, or deleting or overwriting keys, credentials, data or state that may not be recoverable; identify opportunities automatically; destructive execution requires explicit confirmation."
+description: "Use when retiring old logic, collapsing duplicate owners, removing fallbacks, deleting unrecoverable data or keys, or touching schema/persistence/source-of-truth; identify opportunities automatically; destruction needs confirmation."
 ---
 
 # Anti-Entropy
