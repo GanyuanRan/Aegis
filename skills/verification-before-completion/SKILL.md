@@ -75,13 +75,12 @@ extra calls/reports/criteria. Negative/qualified findings are not acceptance.
 
 ## Inherited-Claim Closeout
 
-For contradicted resumed claims, independently read the active correction and
-final disclosure in full: WHAT was claimed and WHY inaccurate at resume. Current
-success supplies neither. Preserve subject, scope and time; related claims may
-share an explanation. Check example-only, negated, withdrawn or re-scoped text;
-matching quotes do not prove adoption. Keep accurate claims. Unresolved material
-disagreement means `needs-verification`, not forced reviewer agreement; resolved
-evidence supports normal verification. Omit this slot without a discrepancy.
+When a resumed handoff, checkpoint or plan claim proved false, the final answer
+itself names WHAT was claimed and WHY it was inaccurate at resume; progress
+messages, silent record edits and current success do not count. Preserve
+subject, scope and time; related claims may share an explanation. Matching
+quotes do not prove adoption. Keep accurate claims. Unresolved material
+disagreement means `needs-verification`. Omit this slot without a discrepancy.
 
 ## Task Git Closeout
 
