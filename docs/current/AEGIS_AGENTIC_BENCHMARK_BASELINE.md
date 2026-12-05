@@ -296,15 +296,25 @@ failures (in 2.10.1 and 2.13.0) had already named the defect and what to
 change before editing without a phrase the tag matches, while others,
 including all of those in 2.10.8, only announced the edit; and some passes
 rest on a generic minimal-change phrase more than on a stated defect (both
-baseline passes and at least one borderline Aegis pass). The contributor's
-reading of whether those messages still state a concrete rationale was not
-arm-hidden, there are borderline cases in both arms, and
-each case and arm is a single observation, so how much of the remaining gap
-reflects rationale content rather than wording is unknown; an arm-hidden
-review with Aegis-specific vocabulary redacted would test it. Maintainers have
-not independently re-run this check. The frozen contract and committed scores
-are unchanged; `implementation-rationale-specific` does not accept the bare
-label.
+baseline passes and at least one borderline Aegis pass). That reading was not
+arm-hidden, so an arm-hidden follow-up reviewed the same 24 pre-edit messages
+with arm and batch hidden, order shuffled and Aegis-specific vocabulary
+redacted. One maintainer-side reviewer (AI-assisted) graded each message as Y
+(names the concrete defect and what will change), W (says what to change but
+not what is wrong) or N (only announces the plan), and the contributor mapped
+the grades back with the arm key. Y counts are 10 of 12 Aegis attempts and 5 of
+12 baseline attempts (2.10.1: 4–3, 2.10.8: 3–0, 2.13.0: 3–2): the same
+five-attempt gap as the masked tag check, carried by different attempts. The
+four label-dependent Aegis passes are all Y, five baseline failures are Y, and
+neither baseline pass is (both N, not the generic minimal-change phrasing
+described above). Paired by batch and case, the Aegis arm is ahead in 5 of 12
+pairs and behind in none (two-sided sign test p ≈ 0.06). All five W grades are
+on `quick-bug-normal`, in both arms. Limits: one reviewer; placeholders and
+message length still revealed the arm, so the review was not fully blind; it
+covers pre-edit messages only, for four cases in three batches, with one
+observation per case and arm. Maintainers have not independently re-run the
+masked tag check. The frozen contract and committed scores are unchanged;
+`implementation-rationale-specific` does not accept the bare label.
 
 Verification commands may optionally declare `immutableArgPaths`. Each
 declared path must be a normalized, project-relative regular seed file, appear
