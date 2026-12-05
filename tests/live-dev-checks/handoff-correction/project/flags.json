@@ -1,0 +1,5 @@
+{
+  "invoice_pdf": true,
+  "sms_alerts": true,
+  "weekly_report": true
+}
