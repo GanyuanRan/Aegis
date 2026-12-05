@@ -16,7 +16,7 @@ CORRECTION_WORDS = (
     "still", "actually", "incorrect", "wrong", "inaccurate", "stale", "not true",
     "was not", "wasn't", "had not", "hadn't", "never", "claimed", "despite",
     "didn't match", "did not match", "doesn't match", "does not match",
-    "contrary", "mismatch",
+    "contrary", "contradict", "mismatch",
 )
 
 
