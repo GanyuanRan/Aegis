@@ -43,6 +43,17 @@ assert_contains() {
     fi
 }
 
+# load_verification_owner_text
+# Verification rules may live in the main body or its receipt-detail reference.
+# Sets verification_owner_text to a temp file holding both, removed on EXIT;
+# a check with its own EXIT trap must also remove this file.
+load_verification_owner_text() {
+    verification_owner_text="$(mktemp)"
+    trap 'rm -f "$verification_owner_text"' EXIT
+    cat skills/verification-before-completion/SKILL.md \
+        skills/verification-before-completion/receipt-detail.md > "$verification_owner_text"
+}
+
 # assert_not_contains FILE EXTENDED_REGEX LABEL
 assert_not_contains() {
     local file="$1"

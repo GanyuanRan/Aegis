@@ -5,6 +5,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 cd "$REPO_ROOT"
 source "$REPO_ROOT/tests/helpers/check-lib.sh"
+load_verification_owner_text
 
 failures=0
 
@@ -13,7 +14,7 @@ echo "=== Governance Completion Contract Check ==="
 verification_skill="skills/verification-before-completion/SKILL.md"
 verification_expanded="skills/verification-before-completion/expanded-closeout.md"
 
-assert_contains "$verification_skill" \
+assert_contains "$verification_owner_text" \
     "governance/cleanup/migration/compat/retirement" \
     "verification main routes the canonical governance category family"
 
@@ -30,19 +31,19 @@ assert_contains "$verification_expanded" "Retirement Track" \
 assert_contains "$verification_expanded" "Residual Risk|residual risk" \
     "verification gate requires residual-risk semantics for governance closure"
 
-assert_contains "$verification_skill" "single completion closeout" \
+assert_contains "$verification_owner_text" "single completion closeout" \
     "verification gate keeps a single completion closeout aggregator"
 
 assert_contains "$verification_expanded" "no card here is a second final owner|another completion report" \
     "verification gate prevents adjacent structures from replacing the receipt"
 
-assert_contains "$verification_skill" "output conformance, not a routing trigger" \
+assert_contains "$verification_owner_text" "output conformance, not a routing trigger" \
     "verification gate does not turn receipt aggregation into a routing trigger"
 
-assert_contains "$verification_skill" "Output and Prompt Hygiene" \
+assert_contains "$verification_owner_text" "Output and Prompt Hygiene" \
     "verification gate requires user-language output for completion cards"
 
-assert_contains "$verification_skill" "section labels, field labels, and explanatory prose" \
+assert_contains "$verification_owner_text" "section labels, field labels, and explanatory prose" \
     "verification gate localizes labels fields and prose"
 
 assert_contains "$verification_expanded" "Architecture Alignment" \
@@ -51,7 +52,7 @@ assert_contains "$verification_expanded" "Architecture Alignment" \
 assert_contains "$verification_expanded" "aligned | Design Defect | Implementation Drift" \
     "architecture alignment uses shared defect drift result vocabulary"
 
-assert_contains "$verification_skill" "Localize section labels, field labels, and explanatory prose" \
+assert_contains "$verification_owner_text" "Localize section labels, field labels, and explanatory prose" \
     "verification gate requires user-language localized output"
 
 assert_contains "$verification_expanded" "even when implementation was small" \
