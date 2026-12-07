@@ -26,6 +26,12 @@ trap 'rm -rf -- "$tmp"' EXIT
 hot_path_line="$(grep -v '^[[:space:]]*$' "$SKILL" | tail -n 1)"
 hot_path_line="${hot_path_line%$'\r'}"
 
+# The last line inside the template's fenced block proves the global rules
+# block, shared with the Codex AGENTS.md block, was injected whole.
+TEMPLATE="$REPO_ROOT/GLOBAL_USER_RULES_TEMPLATE.md"
+template_rule_line="$(sed -n '/^```markdown/,/^```$/p' "$TEMPLATE" | grep -v '^```' | grep -v '^[[:space:]]*$' | tail -n 1)"
+template_rule_line="${template_rule_line%$'\r'}"
+
 make_home() {
     local home="$tmp/$1"
     mkdir -p "$home/.config/aegis"
@@ -61,6 +67,7 @@ assert_injects() {
         return
     fi
     if [[ "$ctx" == *"You have Aegis."* && "$ctx" == *"$hot_path_line"* \
+        && "$ctx" == *"$template_rule_line"* && "$ctx" == *"Aegis Activation Mode: auto."* \
         && "$ctx" != *"Error reading"* && -z "$hook_err" ]]; then
         pass "$label"
     else
@@ -106,6 +113,24 @@ if [[ "$hook_out" == "{}" && -z "$hook_err" ]]; then
     pass "config explicit activation mode is honoured with an empty PATH"
 else
     fail "config explicit activation mode is honoured with an empty PATH"
+fi
+
+# A plugin copy without the template still injects the hot path; only the
+# global rules block is omitted.
+bare="$tmp/bare-plugin"
+mkdir -p "$bare/hooks" "$bare/skills/using-aegis"
+cp "$HOOK" "$bare/hooks/session-start"
+cp "$SKILL" "$bare/skills/using-aegis/SKILL.md"
+home="$(make_home bare)"
+hook_status=0
+hook_out="$(env -i PATH="" HOME="$home" CLAUDE_PLUGIN_ROOT="$bare" "$bash_bin" "$bare/hooks/session-start" 2>"$tmp/stderr")" \
+    || hook_status=$?
+bare_ctx="$(context_of "$hook_out" 2>/dev/null || true)"
+if (( hook_status == 0 )) && [[ ! -s "$tmp/stderr" && "$bare_ctx" == *"$hot_path_line"* \
+    && "$bare_ctx" != *"Aegis Global Routing Prefix"* ]]; then
+    pass "missing global rules template omits only that block"
+else
+    fail "missing global rules template omits only that block"
 fi
 
 # An existing but unreadable config is unavailable configuration: the hook

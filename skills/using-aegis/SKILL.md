@@ -28,7 +28,9 @@ Judge success by the requested outcome. Execution, parsing, tests, and
 architecture alignment prove only their covered scope; tests of real acceptance
 criteria can prove that outcome. Fix the problem class at its owner, preserving
 neighboring behavior. Report delivered results and remaining gaps honestly;
-partial work is not complete. These are decision principles, not a new artifact,
+partial work is not complete. Even for a small fix, run the existing tests that
+cover the change before calling it done, and report every failure you saw,
+including ones you did not fix; if none can run, say it is unverified. These are decision principles, not a new artifact,
 universal goal-framing route, or completion authority.
 
 At first material conclusion, name the inspected basis and limits: code,

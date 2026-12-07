@@ -176,18 +176,20 @@ execution layer: doc/checklist workflows (`using-aegis`, `brainstorming`,
 user did not explicitly invoke Aegis or the skill by name. Explicit invocation
 (e.g. `use aegis:brainstorming`) still works normally.
 
-**One-command AGENTS.md management.** `aegis-doctor.py activation-mode
-explicit|auto` can also manage the Aegis routing block in
-`~/.codex/AGENTS.md` so auto-loading noise drops instead of just being exited
-after load:
+**One-command AGENTS.md management.** `aegis-doctor.py codex-setup` writes the
+Aegis managed block into `$CODEX_HOME/AGENTS.md` (default `~/.codex/AGENTS.md`);
+`activation-mode explicit|auto` and `tdd-mode` refresh it when that file exists:
 
-- First run: backs up `~/.codex/AGENTS.md`, wraps the existing Aegis routing
-  paragraph in an `AEGIS-ROUTING-BEGIN/END` marker block, and records the
-  original text in `~/.config/aegis/agents-md-state.json`.
-- `explicit`: the block is replaced with the narrowed version (Aegis only on
-  explicit invocation; simple tasks stay on the fast path).
-- `auto`: the block is restored to the recorded original text, so automatic
-  Aegis routing behavior is unchanged.
+- The block text is the fenced block of `GLOBAL_USER_RULES_TEMPLATE.md` plus
+  `Aegis Activation Mode: <mode>.` and the TDD mode line; doctor holds no
+  routing text of its own, so re-running it picks up template changes.
+- First run: backs up the file. A hand-copied Aegis routing prefix (English or
+  Chinese template, or an earlier doctor default) is replaced in place by the
+  marker block; other content is kept. The backup path is recorded in
+  `~/.config/aegis/agents-md-state.json`.
+- `explicit`: the block declares explicit mode, so Aegis loads only on explicit
+  invocation; `auto`: the block declares auto mode, including the template's
+  completion rules.
 - Skip AGENTS.md management with `--no-agents-md` (config only).
 - Manual rollback: restore the backup file, e.g.
   `Copy-Item "$env:USERPROFILE\.codex\AGENTS.md.bak-aegis-<ts>" "$env:USERPROFILE\.codex\AGENTS.md"`.

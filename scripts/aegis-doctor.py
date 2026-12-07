@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -94,30 +95,33 @@ def default_config_path() -> Path:
 
 AGENTS_MD_BEGIN = "<!-- AEGIS-ROUTING-BEGIN -->"
 AGENTS_MD_END = "<!-- AEGIS-ROUTING-END -->"
-AGENTS_MD_ROUTING_FEATURE = "已安装 Aegis 时"
-AGENTS_MD_EXPLICIT_CONTENT = (
-    "已安装 Aegis 时：仅在用户显式调用 Aegis 或点名具体 Aegis skill 时"
-    "加载对应 skill 或 workflow；简单任务直接 fast-path，"
-    "不列清单、不写文档、不做仪式。"
-)
-AGENTS_MD_AUTO_CONTENT = (
-    "已安装 Aegis 时：\n\n"
-    "- 每轮开始先判断是否有相关 Aegis skill；匹配时加载并遵循该 skill\n"
-    "- 复杂、诊断、架构、重构、contract、跨模块变更默认走 Aegis 对应 workflow\n"
-    "- Aegis skill 是方法层执行纪律，不是项目事实 source of truth，也不是 runtime authority"
+# The managed block's routing text is owned by this template; doctor only
+# delivers it and adds the configured mode projections.
+AGENTS_MD_TEMPLATE = "GLOBAL_USER_RULES_TEMPLATE.md"
+# Openings of an Aegis routing prefix that a user copied by hand (English and
+# Chinese templates, or an earlier doctor default). The first run replaces it
+# with the managed block instead of adding a second copy; the backup keeps it.
+AGENTS_MD_ROUTING_FEATURES = (
+    "# Aegis Global Routing Prefix",
+    "# Aegis 全局路由前缀",
+    "If Aegis is installed",
+    "如果已安装 Aegis",
+    "已安装 Aegis 时",
 )
 
 
-def agents_md_profile_content(
-    activation_mode: str,
-    tdd_mode: str,
-    original_routing_block: str,
-) -> str:
-    routing = (
-        AGENTS_MD_EXPLICIT_CONTENT
-        if activation_mode == "explicit"
-        else original_routing_block.rstrip()
-    )
+def routing_template_block(root: Path) -> str:
+    """The fenced block of the English global rules template."""
+    path = root / AGENTS_MD_TEMPLATE
+    if not path.is_file():
+        raise DoctorError(f"Aegis routing template unavailable: {path}")
+    match = re.search(r"```markdown\n(.*?)\n```", path.read_text(encoding="utf-8"), re.S)
+    if not match:
+        raise DoctorError(f"Aegis routing template has no markdown block: {path}")
+    return match.group(1).strip()
+
+
+def agents_md_profile_content(activation_mode: str, tdd_mode: str, routing_block: str) -> str:
     tdd_projection = (
         f"Aegis TDD mode: {tdd_mode}. "
         "off selects skipped unless strict is explicitly requested while preserving "
@@ -126,10 +130,23 @@ def agents_md_profile_content(
         "meaningful regression signal. Missing explicit TDD wording is never "
         "auto-light evidence."
     )
-    return f"{routing}\n\n{tdd_projection}"
+    return (
+        f"{routing_block.rstrip()}\n\n"
+        f"Aegis Activation Mode: {activation_mode}.\n\n"
+        f"{tdd_projection}"
+    )
+
+
+def find_routing_feature(text: str) -> int:
+    """Index of the first hand-copied Aegis routing prefix, or -1."""
+    found = [idx for idx in (text.find(f) for f in AGENTS_MD_ROUTING_FEATURES) if idx >= 0]
+    return min(found) if found else -1
 
 
 def default_agents_md_path() -> Path:
+    codex_home = os.environ.get("CODEX_HOME")
+    if codex_home:
+        return Path(codex_home).expanduser() / "AGENTS.md"
     return Path.home() / ".codex" / "AGENTS.md"
 
 
@@ -167,16 +184,19 @@ def agents_md_wrap(content: str) -> str:
 
 
 def agents_md_routing_bounds(text: str, feature_idx: int) -> tuple[int, int]:
+    """Line range of a hand-copied prefix: its heading line, then up to the next heading."""
     start = text.rfind("\n", 0, feature_idx) + 1
     end = start
+    first = True
     while end < len(text):
         nl = text.find("\n", end)
         if nl == -1:
             end = len(text)
             break
         line = text[end:nl]
-        if line.startswith("#"):
+        if line.startswith("#") and not first:
             break
+        first = False
         end = nl + 1
     if end - start > 4000:
         raise DoctorError(
@@ -192,38 +212,37 @@ def apply_agents_md(
     path: Path,
     state_path: Path,
 ) -> dict[str, object]:
-    """Manage the Aegis routing block in the Codex user AGENTS.md.
+    """Write the Aegis managed block into the Codex user AGENTS.md.
 
-    Migration on first use, then block replacement only. Raises DoctorError
-    before any write on failure so the caller keeps config write atomic.
+    The first run backs up existing content and replaces a hand-copied routing
+    prefix in place, or appends the block; later runs refresh the block from
+    the current template. Raises DoctorError before any write on failure so the
+    caller keeps config write atomic.
     """
+    routing_block = routing_template_block(method_pack_root())
     original = path.read_text(encoding="utf-8") if path.is_file() else ""
     state = read_agents_md_state(state_path)
     start, end = agents_md_block_bounds(original)
+    replaced_user_prefix = False
 
     if start < 0:
-        feature_idx = original.find(AGENTS_MD_ROUTING_FEATURE)
+        placeholder = agents_md_wrap("")
+        feature_idx = find_routing_feature(original)
         if not original:
-            auto_content = AGENTS_MD_AUTO_CONTENT
-            new_text = agents_md_wrap(auto_content)
-            state["original_routing_block"] = auto_content
+            new_text = placeholder
         elif feature_idx < 0:
-            auto_content = AGENTS_MD_AUTO_CONTENT
-            block_text = agents_md_wrap(auto_content)
-            new_text = original.rstrip() + "\n\n" + block_text + "\n"
-            state["original_routing_block"] = auto_content
+            new_text = original.rstrip() + "\n\n" + placeholder
         else:
             block_start, block_end = agents_md_routing_bounds(original, feature_idx)
-            auto_content = original[block_start:block_end].strip("\n")
-            block_text = agents_md_wrap(auto_content)
-            new_text = original[:block_start] + block_text + original[block_end:]
-            state["original_routing_block"] = auto_content
+            new_text = original[:block_start] + placeholder + original[block_end:]
+            replaced_user_prefix = True
         backup_path = None
         if original:
             backup_path = path.with_name(f"{path.name}.bak-aegis-{int(time.time())}")
             backup_path.write_text(original, encoding="utf-8")
         state["agents_md_path"] = path.as_posix()
         state["backup"] = backup_path.as_posix() if backup_path else None
+        state.pop("original_routing_block", None)
         write_agents_md_state(state_path, state)
         original = new_text
         start, end = agents_md_block_bounds(original)
@@ -231,17 +250,7 @@ def apply_agents_md(
     else:
         migrated = False
 
-    original_routing_block = state.get("original_routing_block")
-    if not isinstance(original_routing_block, str) or not original_routing_block.strip():
-        raise DoctorError(
-            "AGENTS.md routing block exists but agents-md state has no original text; "
-            "restore from backup or manage manually"
-        )
-    inner = agents_md_profile_content(
-        activation_mode,
-        tdd_mode,
-        original_routing_block,
-    )
+    inner = agents_md_profile_content(activation_mode, tdd_mode, routing_block)
     new_text = original[:start] + agents_md_wrap(inner) + original[end:]
     if "\r\n" in original:
         new_text = new_text.replace("\n", "\r\n")
@@ -251,6 +260,7 @@ def apply_agents_md(
         "activationMode": activation_mode,
         "tddMode": tdd_mode,
         "migrated": migrated,
+        "replacedUserPrefix": replaced_user_prefix,
         "backup": state.get("backup"),
         "reason": None,
     }
@@ -906,7 +916,53 @@ def perform_check(args: argparse.Namespace) -> dict[str, object]:
     return result
 
 
+def codex_setup_result(args: argparse.Namespace) -> dict[str, object]:
+    """Create or refresh the managed Aegis block in Codex's global AGENTS.md.
+
+    Unlike activation-mode and tdd-mode, this creates the file when it is
+    missing. It reads the configured modes and never writes the Aegis config.
+    """
+    if args.no_agents_md:
+        raise DoctorError("codex-setup manages AGENTS.md; --no-agents-md is not valid here")
+    config_path = Path(args.config).expanduser() if args.config else default_config_path()
+    agents_path = Path(args.agents_md).expanduser() if args.agents_md else default_agents_md_path()
+    state_path = (
+        Path(args.agents_md_state).expanduser() if args.agents_md_state else agents_md_state_path()
+    )
+    activation_mode = existing_activation_mode(config_path)
+    tdd_mode = existing_tdd_mode(config_path)
+    created = not agents_path.is_file()
+    agents_path.parent.mkdir(parents=True, exist_ok=True)
+    agents_md = apply_agents_md(activation_mode, tdd_mode, agents_path, state_path)
+    return {
+        "ok": True,
+        "command": "codex-setup",
+        "agentsMdPath": agents_path.as_posix(),
+        "agentsMd": "created" if created else agents_md.get("agentsMd"),
+        "agentsMdBackup": agents_md.get("backup"),
+        "activationMode": activation_mode,
+        "tddMode": tdd_mode,
+        "replacedUserPrefix": agents_md.get("replacedUserPrefix"),
+        "restartRequired": True,
+        "undo": (
+            "Delete the AEGIS-ROUTING-BEGIN/END block, or restore the backup if one is listed."
+        ),
+    }
+
+
 def print_text(result: dict[str, object]) -> None:
+    if result.get("command") == "codex-setup":
+        print(f"Codex AGENTS.md {result['agentsMd']}: {result['agentsMdPath']}")
+        if result.get("agentsMdBackup"):
+            print(f"Backup: {result['agentsMdBackup']}")
+        print(f"Activation mode: {result['activationMode']}; TDD mode: {result['tddMode']}")
+        print("Block text comes from GLOBAL_USER_RULES_TEMPLATE.md.")
+        if result.get("replacedUserPrefix"):
+            print("A hand-copied Aegis routing prefix was replaced; the backup keeps it.")
+        print(f"Undo: {result['undo']}")
+        print("Restart or start a new Codex session for the change to take effect.")
+        return
+
     if result.get("command") == "helper-path":
         print(f"Aegis workspace helper path: {result['workspaceHelper']}")
         print(f"Source: {result['source']}")
@@ -974,7 +1030,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "command",
         nargs="?",
-        choices=("check", "helper-path", "activation-mode", "tdd-mode"),
+        choices=("check", "helper-path", "activation-mode", "tdd-mode", "codex-setup"),
         default="check",
         help="command to run; default is check",
     )
@@ -1026,13 +1082,18 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.no_agents_md and (args.agents_md or args.agents_md_state):
             raise DoctorError("--no-agents-md cannot be combined with --agents-md or --agents-md-state")
-        if args.command not in {"activation-mode", "tdd-mode"} and (
+        if args.command not in {"activation-mode", "tdd-mode", "codex-setup"} and (
             args.no_agents_md or args.agents_md or args.agents_md_state
         ):
             raise DoctorError(
-                "AGENTS.md management options are only valid with activation-mode or tdd-mode"
+                "AGENTS.md management options are only valid with activation-mode, "
+                "tdd-mode or codex-setup"
             )
-        if args.command == "helper-path":
+        if args.command == "codex-setup":
+            if args.mode:
+                raise DoctorError("codex-setup takes no mode; it uses the configured modes")
+            result = codex_setup_result(args)
+        elif args.command == "helper-path":
             if args.mode:
                 raise DoctorError("mode is only valid with activation-mode or tdd-mode commands")
             result = helper_path_result(args)

@@ -61,6 +61,21 @@ class NpmDistributionTests(unittest.TestCase):
             self.assertTrue(health["ok"])
             self.assertEqual(health["workspaceSupport"], "available")
             self.assertEqual(health["configStatus"], "configured")
+            # The SessionStart hook and codex-setup both read the global rules
+            # template from the package root; it must ship beside hooks/.
+            self.assertTrue((installed / "hooks/session-start").is_file())
+            self.assertTrue((installed / "GLOBAL_USER_RULES_TEMPLATE.md").is_file())
+            setup = subprocess.run([
+                sys.executable, str(installed / "scripts/aegis-doctor.py"), "codex-setup", "--json",
+                "--config", str(work / "config.toml"),
+                "--agents-md", str(work / "codex-home/AGENTS.md"),
+                "--agents-md-state", str(work / "agents-md-state.json"),
+            ], capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(setup.returncode, 0, setup.stdout + setup.stderr)
+            self.assertIn(
+                "# Aegis Global Routing Prefix",
+                (work / "codex-home/AGENTS.md").read_text(encoding="utf-8"),
+            )
             with self.assertRaises(FileExistsError):
                 builder.build("@aegis-artifact-test/aegis", work / "output")
         self.assertEqual((ROOT / "package.json").read_bytes(), before)

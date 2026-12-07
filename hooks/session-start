@@ -101,12 +101,34 @@ escape_for_json() {
     json_escaped="$s"
 }
 
+# Read the fenced block of the global rules template, the same text that
+# aegis-doctor writes into Codex's AGENTS.md, so both hosts carry one rule set.
+# Builtins only; a missing or malformed template omits the block.
+template_md="${PLUGIN_ROOT}/GLOBAL_USER_RULES_TEMPLATE.md"
+global_rules_context=""
+if [ -r "$template_md" ]; then
+    template_content=""
+    IFS= read -r -d '' template_content < "$template_md" || true
+    template_content="${template_content//$'\r'/}"
+    if [[ $template_content == *'```markdown'$'\n'*$'\n''```'* ]]; then
+        template_block="${template_content#*'```markdown'$'\n'}"
+        template_block="${template_block%%$'\n''```'*}"
+        global_rules_context="${template_block}"$'\n\n'"Aegis Activation Mode: ${activation_mode}."
+    fi
+fi
+
 escape_for_json "$using_aegis_content"
 using_aegis_escaped="$json_escaped"
+escape_for_json "$global_rules_context"
+global_rules_escaped="$json_escaped"
 escape_for_json "$warning_message"
 warning_escaped="$json_escaped"
 tdd_mode_context="Aegis TDD mode: ${tdd_mode}. off is the default and disables automatic TDD while verification-before-completion still applies; auto routes strict TDD only when risk warrants."
-session_context="<EXTREMELY_IMPORTANT>\nYou have Aegis.\n\n${tdd_mode_context}\n\n**Below is the compact 'aegis:using-aegis' hot path. For task-specific workflows, use the Skill tool to load only the relevant skill or reference:**\n\n${using_aegis_escaped}\n\n${warning_escaped}\n</EXTREMELY_IMPORTANT>"
+global_rules_section=""
+if [ -n "$global_rules_escaped" ]; then
+    global_rules_section="${global_rules_escaped}\n\n"
+fi
+session_context="<EXTREMELY_IMPORTANT>\nYou have Aegis.\n\n${tdd_mode_context}\n\n${global_rules_section}**Below is the compact 'aegis:using-aegis' hot path. For task-specific workflows, use the Skill tool to load only the relevant skill or reference:**\n\n${using_aegis_escaped}\n\n${warning_escaped}\n</EXTREMELY_IMPORTANT>"
 
 # Output context injection as JSON.
 # Cursor hooks expect additional_context (snake_case).

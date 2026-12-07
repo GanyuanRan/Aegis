@@ -154,8 +154,10 @@ assert_contains "$CONFIG_PATH" "activation_mode = \"explicit\"" \
     "activation-mode command writes explicit mode"
 assert_contains "$CODEX_AGENTS_MD" "# Existing user guidance" \
     "activation-mode preserves existing Codex AGENTS.md content"
-assert_contains "$CODEX_AGENTS_MD" "仅在用户显式调用 Aegis" \
+assert_contains "$CODEX_AGENTS_MD" "Aegis Activation Mode: explicit." \
     "activation-mode projects explicit Aegis routing"
+assert_contains "$CODEX_AGENTS_MD" "# Aegis Global Routing Prefix" \
+    "Codex AGENTS.md block carries the global routing template"
 assert_contains "$CODEX_AGENTS_MD" "Aegis TDD mode: off" \
     "activation-mode projects the current TDD mode"
 
@@ -169,7 +171,7 @@ assert_contains "$CONFIG_PATH" "activation_mode = \"auto\"" \
     "activation-mode command writes auto mode"
 assert_contains "$CONFIG_PATH" "tdd_mode = \"off\"" \
     "activation-mode command preserves default off TDD mode"
-assert_contains "$CODEX_AGENTS_MD" "每轮开始先判断是否有相关 Aegis skill" \
+assert_contains "$CODEX_AGENTS_MD" "Aegis Activation Mode: auto." \
     "activation-mode restores automatic Aegis routing"
 assert_contains "$CODEX_AGENTS_MD" "Aegis TDD mode: off" \
     "activation-mode auto preserves the projected TDD mode"

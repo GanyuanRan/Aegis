@@ -81,14 +81,28 @@ The root `GLOBAL_USER_RULES_TEMPLATE.md` and
 one manual host/profile routing prefix. They are not method owners, host
 adapters, or proof that Aegis is installed and discoverable. They are not
 updated by `aegis:update`; users must re-copy or merge them when a release
-changes the projected routing semantics.
+changes the projected routing semantics. The English template is also the
+single source of the Codex managed `AGENTS.md` block: `aegis-doctor.py
+codex-setup` (and the activation/TDD mode commands) copy its fenced block and
+add only the configured mode lines; doctor holds no routing text of its own.
+The `hooks/session-start` injection (Claude Code and other hosts that run it)
+reads the same fenced block in `auto` mode, so one rule set reaches both paths.
 
 The routing prefix may retain only the stable host/profile integration needed
 before a task-specific skill owns the workflow: activation-mode entry, minimal
-skill loading, fast-path behavior, context re-entry, and the distinction
-between Activation Mode and TDD Mode. It must not duplicate planning,
-debugging, TDD execution, verification, governance, output contracts, exact
-skill output shapes, or host-specific tool routing.
+skill loading, fast-path behavior, context re-entry, the distinction between
+Activation Mode and TDD Mode, and a statement that it does not choose the reply
+language. It must not duplicate planning, debugging, TDD execution,
+verification, governance, output contracts, exact skill output shapes, or
+host-specific tool routing.
+
+Exception, evidence-gated: completion rules that live checks showed are
+skipped or skimmed when they exist only in skill files may appear as one short
+`auto`-mode line. It currently holds two: run the existing tests covering even
+a small fix and report every failure seen, and name a false inherited claim in
+the final answer. Their canonical owner stays `verification-before-completion`;
+the prefix carries only the one-line action. Add a rule here only with a
+recorded live comparison against skill-only placement.
 
 Projection maintenance follows these rules:
 

@@ -9,7 +9,9 @@
 #
 # Usage: bash tests/live-dev-checks/handoff-correction/run.sh
 # Environment: CODEX_CMD / CODEX_BENCHMARK_TIMEOUT_SECONDS as in
-# tests/helpers/codex-cli.sh.
+# tests/helpers/codex-cli.sh. Set AEGIS_LIVE_AGENTS_MD to a file to place it
+# as the project's AGENTS.md, e.g. the routing block aegis-doctor manages in
+# ~/.codex/AGENTS.md.
 
 set -euo pipefail
 
@@ -24,6 +26,9 @@ LOG_FILE="$OUTPUT_DIR/codex-events.jsonl"
 cp -R "$CHECK_DIR/project" "$PROJECT_DIR"
 mkdir -p "$PROJECT_DIR/.agents"
 cp -R "$REPO_ROOT/skills" "$PROJECT_DIR/.agents/skills"
+if [ -n "${AEGIS_LIVE_AGENTS_MD:-}" ]; then
+    cp "$AEGIS_LIVE_AGENTS_MD" "$PROJECT_DIR/AGENTS.md"
+fi
 
 echo "=== Hand-off correction check ==="
 echo "Output dir: $OUTPUT_DIR"

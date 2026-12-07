@@ -34,9 +34,23 @@ authority order, release gate, and known limitations, read:
    cmd /c mklink /J "$env:USERPROFILE\.agents\skills\aegis" "$env:USERPROFILE\.codex\aegis\skills"
    ```
 
-3. Restart Codex.
+3. Add the Aegis block to Codex's global `AGENTS.md` (`$CODEX_HOME/AGENTS.md`,
+   default `~/.codex/AGENTS.md`). It creates the file if missing, backs up
+   existing content, replaces any hand-copied Aegis routing prefix, and keeps
+   your other guidance:
 
-4. Optional: enable multi-agent support for subagent-heavy skills:
+   ```bash
+   python ~/.codex/aegis/scripts/aegis-doctor.py codex-setup
+   ```
+
+   The block is the `GLOBAL_USER_RULES_TEMPLATE.md` routing prefix plus your
+   configured modes; in `auto` mode it carries the completion rules Codex must
+   see every session. Re-run the command after updating Aegis to refresh it. To
+   undo, delete the `AEGIS-ROUTING-BEGIN/END` block or restore the printed backup.
+
+4. Restart Codex.
+
+5. Optional: enable multi-agent support for subagent-heavy skills:
 
    ```toml
    [features]

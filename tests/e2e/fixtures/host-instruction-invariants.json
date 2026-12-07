@@ -28,7 +28,12 @@
         "not.*method.*owner",
         "not\\s+updated\\s+by\\s+.*aegis:update",
         "one functional routing-prefix profile",
-        "former.*GLOBAL_USER_RULES_LITE.*retired duplicate profiles"
+        "former.*GLOBAL_USER_RULES_LITE.*retired duplicate profiles",
+        "single source of the Codex managed `AGENTS.md` block",
+        "hooks/session-start.*injection",
+        "reads the same fenced block",
+        "Exception, evidence-gated",
+        "Add a rule here only with a\\s+recorded live comparison"
       ]
     },
     {
@@ -45,7 +50,9 @@
         "no Aegis skill matches.*normal fast path",
         "context compaction.*re-check Aegis routing",
         "loaded Aegis skill determine.*planning.*debugging.*TDD.*verification.*governance",
-        "TDD Mode is independent of Activation Mode.*off.*auto"
+        "TDD Mode is independent of Activation Mode.*off.*auto",
+        "In `auto`, two completion rules apply.*run the existing tests.*report every failure seen.*final answer itself says what was claimed",
+        "do not choose the reply language"
       ],
       "forbiddenRegex": [
         "Advanced Governance Overlay",
@@ -72,7 +79,9 @@
         "没有匹配的 Aegis skill.*普通 fast path",
         "上下文压缩.*重新检查 Aegis 路由",
         "分析.*规划.*调试.*TDD.*验证.*治理.*当前加载的 Aegis skill",
-        "TDD Mode 独立于 Activation Mode.*off.*auto"
+        "TDD Mode 独立于 Activation Mode.*off.*auto",
+        "`auto` 下，以下两条完成规则.*运行覆盖本次改动的现有测试.*报告看到的所有失败.*最终回复本身要写明原说法",
+        "不决定回复语言"
       ],
       "forbiddenRegex": [
         "高级治理 Overlay",
