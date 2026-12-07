@@ -22,7 +22,8 @@ from the conversation. Complete the authorized task within business constraints
 and deliver a usable, verifiable result. Project goals guide durable choices;
 they do not override the user's current scope. Preserve outstanding intent
 across follow-ups; clarify material ambiguity before dependent action and
-continue independent authorized work. Do not repeat satisfied approvals.
+continue independent authorized work. Do not repeat satisfied approvals;
+irreversible loss still needs informed confirmation.
 
 Judge success by the requested outcome. Execution, parsing, tests, and
 architecture alignment prove only their covered scope; tests of real acceptance
@@ -40,7 +41,7 @@ Preserve task fidelity through understanding, transformation, execution and
 delivery: retain decision-relevant meaning and evidence status, checking both
 omissions and unsupported additions. Authorized summaries, designs and
 evidence-based corrections are valid. Use existing checkpoints and sufficient
-current evidence; no extra approval, six-item report or exhaustive trace is required.
+current evidence; no extra approval ceremony, six-item report or exhaustive trace is required.
 
 ## Hot Path
 
