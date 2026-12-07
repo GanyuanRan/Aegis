@@ -5,6 +5,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 cd "$REPO_ROOT"
 source "$REPO_ROOT/tests/helpers/check-lib.sh"
+load_verification_owner_text
 
 failures=0
 
@@ -240,7 +241,7 @@ if [[ -f "$log_window_script" ]]; then
 
     tmp_log="$(mktemp)"
     tmp_out="$(mktemp)"
-    trap 'rm -f "$tmp_log" "$tmp_out"' EXIT
+    trap 'rm -f "$tmp_log" "$tmp_out" "$verification_owner_text"' EXIT
     cat > "$tmp_log" <<'EOF'
 line one
 first Invalid prompt
@@ -270,7 +271,7 @@ else
     fail "bounded log window helper exists"
 fi
 
-assert_contains "$verification_skill" "Evidence Used|Not Loaded|Next Evidence|prompt hygiene" \
+assert_contains "$verification_owner_text" "Evidence Used|Not Loaded|Next Evidence|prompt hygiene" \
     "verification gate reports prompt hygiene evidence boundary when relevant"
 
 assert_not_contains "hooks/session-start" "full content of your 'aegis:using-aegis' skill" \

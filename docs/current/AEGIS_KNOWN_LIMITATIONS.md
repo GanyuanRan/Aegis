@@ -891,6 +891,19 @@ request.
   10 of 12 Aegis and 5 of 12 baseline attempts: the same narrower gap, carried
   by different attempts. Method and limits are in the
   [benchmark baseline](AEGIS_AGENTIC_BENCHMARK_BASELINE.md).
+- 2.17.0 revisits the paused #67 direction on new development evidence (#122):
+  `verification-before-completion` now states that the final answer itself
+  names a resumed claim that proved false, and its main body is cut from 8898
+  to 4554 bytes (detail moved to `receipt-detail.md`). On the
+  `handoff-correction` development check (Codex `gpt-6-luna`, one reviewer),
+  the restructured skill named the false claim in 20 of 30 runs against 9 of 29
+  for the same rule in the longer body. The `long-task-continuation` trigger now
+  also names resumed handoffs, checkpoints and plans; it was read in 15 of 35
+  logged runs against 2 of 35 before. These are one model on two development seeds,
+  not held-out cases. The hot-path behavioral gate was not run, so the changes
+  are `needs-verification`, and #67 is not claimed fixed. The `completion-evidence`
+  check showed no difference: on a tiny fix neither version usually opened
+  verification or ran the tests.
 
 **Observation Metric**
 - Exact-tag diagnostic rerun with per-case checks, changed paths, active
