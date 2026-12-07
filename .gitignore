@@ -21,3 +21,6 @@ tests/local/*
 /.opencode/bun.lock
 /.opencode/package-lock.json
 .autoloom/
+# Local publishing credentials
+.npm_token
+.npmrc
