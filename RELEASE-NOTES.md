@@ -1,5 +1,27 @@
 # Aegis Release Notes
 
+## v2.17.0 (2026-12-07)
+
+### English
+
+- `verification-before-completion` is restructured into three layers: a 4554-byte main body (was 8898) with the completion protocol, a conditional `receipt-detail.md` for receipt, governance and hand-off detail, and the existing references. The protocol gains one step: when a resumed handoff, checkpoint or plan claim proved false, the final answer itself names what was claimed and why it was inaccurate (#122). Workflow-quality and related checks read the main body and `receipt-detail.md` together.
+- `long-task-continuation` now also triggers when work continues from an earlier handoff, checkpoint or plan.
+- Evidence (development checks, not benchmark results): on the new `handoff-correction` live check (Codex `gpt-6-luna`, final answers reviewed by one maintainer), the restructured skill named the false claim in 20 of 30 runs against 9 of 29 for the same rule in the longer body; the long-task skill was read in 15 of 35 logged runs against 2 of 35 with the old trigger. The new `completion-evidence` check showed no difference. One model and two seeds; the hot-path behavioral gate was not run, so these changes are `needs-verification`, and #67 is not claimed fixed. Details are in Known Limitations §2.30.
+- New `tests/live-dev-checks/` with the two live checks above, offline scorer tests, and a shared Codex event reader. They make real Codex requests and are not part of CI or the Layer 1 fast check.
+- Not included: the informed-confirmation changes for irreversible operations (#123) and the global rules template / `codex-setup` / SessionStart rule injection (#126) stay in draft until they have behavioral evidence.
+- Distribution: all eight package/plugin versions and the DSH install pins are synchronized to 2.17.0; no global routing-prefix migration is required.
+- Release verification: run with `run-all.sh --full --host-profile none` instead of the checklist's `fast` profile, a one-time exception approved by the maintainer because the release machine's Codex account was out of usage. The Codex skill-triggering, explicit-request, plugin-sync and isolation smokes in the `fast` profile were therefore not run for this release.
+
+### 中文
+
+- `verification-before-completion` 改为三层结构：主体 4554 字节（原 8898），保留完成流程；按需读取的 `receipt-detail.md` 放回执、治理和交接细节；原有参考文件不变。完成流程新增一步：从交接、检查点或计划续做时，如果某条说法被证伪，最终回复本身要写明原说法和不准确的原因（#122）。workflow-quality 等检查会把主体和 `receipt-detail.md` 合并读取。
+- `long-task-continuation` 的触发条件新增“从之前的交接、检查点或计划继续工作”。
+- 证据（开发检查，不是 benchmark 结果）：在新的 `handoff-correction` 实测检查中（Codex `gpt-6-luna`，最终回复由一名维护者人工评审），改版后的技能在 30 次中有 20 次写明了被证伪的说法，同一规则放在旧的长版主体里时为 29 次中 9 次；长任务技能的读取次数由旧触发条件下的 35 次中 2 次升到 35 次中 15 次（按记录的运行统计）。新的 `completion-evidence` 检查没有显示差异。只有一个模型、两个种子项目，且没有跑热路径行为门禁，因此这些改动标为 `needs-verification`，不声称 #67 已修复。详见 Known Limitations §2.30。
+- 新增 `tests/live-dev-checks/`：上述两个实测检查、离线评分测试和共享的 Codex 事件读取器。它们会发起真实的 Codex 请求，不在 CI 和 Layer 1 快速检查中运行。
+- 未包含：不可逆操作前先说明后果再确认的改动（#123），以及全局规则模板、`codex-setup` 和 SessionStart 规则注入（#126）。这些在拿到行为证据之前继续保持草稿。
+- 发布：八处包和插件版本号以及 DSH 安装示例同步为 2.17.0，不需要迁移全局路由前缀。
+- 发版验证：使用 `run-all.sh --full --host-profile none`，而不是发版清单要求的 `fast` 档。这是维护者批准的一次性例外，原因是发版机器的 Codex 账号额度已用完。因此本次没有运行 `fast` 档中的 Codex 技能触发、显式请求、插件同步和隔离审计冒烟。
+
 ## v2.16.1 (2026-12-02)
 
 ### English

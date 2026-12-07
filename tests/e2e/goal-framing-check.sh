@@ -5,6 +5,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 cd "$REPO_ROOT"
 source "$REPO_ROOT/tests/helpers/check-lib.sh"
+load_verification_owner_text
 
 failures=0
 
@@ -89,9 +90,9 @@ assert_contains "$subagent_skill" "must-read excerpts" \
     "subagent packet includes must-read excerpts"
 assert_contains "$subagent_skill" "Do not paste full chat transcripts" \
     "subagent packet forbids full transcript handoff"
-assert_contains "$verification_skill" "Goal Closure" \
+assert_contains "$verification_owner_text" "Goal Closure" \
     "verification checks goal closure when goal framing exists"
-assert_contains "$verification_skill" "done.*blocked.*needs-verification.*scope-exceeded|done.*blocked.*scope-exceeded" \
+assert_contains "$verification_owner_text" "done.*blocked.*needs-verification.*scope-exceeded|done.*blocked.*scope-exceeded" \
     "verification uses goal stop states"
 
 assert_contains "$artifact_doc" "successEvidence" \

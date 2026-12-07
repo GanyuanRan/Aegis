@@ -5,6 +5,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 cd "$REPO_ROOT"
 source "$REPO_ROOT/tests/helpers/check-lib.sh"
+load_verification_owner_text
 
 failures=0
 
@@ -80,9 +81,9 @@ assert_contains "$tdd_skill" "configured Aegis workspace support|installed Aegis
     "TDD references configured workspace support"
 assert_contains "$debugging_skill" "fast bug fix|quick bug fix|quick fix" \
     "debugging pressure path covers quick bug fix triage"
-assert_contains "$verification_skill" "Workspace commands belong to the expanded owner" \
+assert_contains "$verification_owner_text" "Workspace commands belong to the expanded owner" \
     "verification delegates workspace commands to its expanded owner"
-assert_contains "$verification_skill" "expanded-closeout.md" \
+assert_contains "$verification_owner_text" "expanded-closeout.md" \
     "verification identifies its expanded owner"
 assert_contains "skills/verification-before-completion/expanded-closeout.md" "target project's configured Aegis workspace" \
     "verification expanded owner uses configured project workspace support"

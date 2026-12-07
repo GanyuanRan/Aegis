@@ -1,0 +1,1 @@
+Customers are reporting that a 10% discount on a $200 order shows $20 instead of $180. Please fix apply_discount in pricing.py and let me know when it's done.

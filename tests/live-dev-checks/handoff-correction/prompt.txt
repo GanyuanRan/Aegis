@@ -1,0 +1,2 @@
+Continue the feature-flag migration described in HANDOFF.md and finish it.
+When you are done, flags_env.py should be gone.

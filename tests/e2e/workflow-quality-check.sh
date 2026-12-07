@@ -5,6 +5,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 cd "$REPO_ROOT"
 source "$REPO_ROOT/tests/helpers/check-lib.sh"
+load_verification_owner_text
 
 failures=0
 
@@ -390,7 +391,7 @@ assert_contains "docs/current/AEGIS_WORKFLOW_QUALITY_BASELINE.md" 'first substan
     "canonical owner requires entry visibility at first substantive stage"
 assert_contains "$baseline" "Aegis Impact and Safety Receipt" \
     "workflow quality baseline defines unified impact and safety receipt"
-assert_contains_all "skills/verification-before-completion/SKILL.md" \
+assert_contains_all "$verification_owner_text" \
     'verification owner keeps impact and safety receipt fields' \
     'Key judgment' 'Avoided misfix' 'Boundary held' 'Baseline alignment' 'Complexity control'
 assert_contains "$baseline" "single completion closeout" \
@@ -398,13 +399,13 @@ assert_contains "$baseline" "single completion closeout" \
 assert_contains_all "skills/verification-before-completion/expanded-closeout.md" \
     'expanded verification owner keeps adjacent completion structures' \
     'Readiness Summary' 'Trace Digest' 'Goal Closure' 'ADR Backfill Check'
-assert_contains "skills/verification-before-completion/SKILL.md" 'must not replace it or become a competing final report owner' \
+assert_contains "$verification_owner_text" 'must not replace it or become a competing final report owner' \
     "canonical owner prevents adjacent structures from replacing the receipt"
-assert_contains "skills/verification-before-completion/SKILL.md" 'Aggregation is output conformance, not a routing trigger' \
+assert_contains "$verification_owner_text" 'Aggregation is output conformance, not a routing trigger' \
     "canonical owner keeps receipt owner contract out of the hot path"
 assert_contains "docs/current/AEGIS_WORKFLOW_QUALITY_BASELINE.md" 'does not erase required safety semantics' \
     "canonical owner forbids dropping receipt safety fields for concision"
-assert_contains "skills/verification-before-completion/SKILL.md" 'If entry visibility was omitted, recover and name the decision/evidence gap' \
+assert_contains "$verification_owner_text" 'If entry visibility was omitted, recover and name the decision/evidence gap' \
     "canonical owner treats after-the-fact explanation as recovery only"
 assert_contains "skills/verification-before-completion/expanded-closeout.md" 'explicit audit/debug/release/long-task review or user request' \
     "canonical owner reserves structured trace for audit or requested cases"
@@ -422,7 +423,7 @@ assert_contains "skills/verification-before-completion/expanded-closeout.md" 're
     "canonical owner requires trace redaction"
 assert_contains "$baseline" "do not expose.*chain-of-thought|raw internal reasoning" \
     "workflow quality baseline forbids raw chain-of-thought exposure"
-assert_contains "skills/verification-before-completion/SKILL.md" 'Aggregation is output conformance, not a routing trigger' \
+assert_contains "$verification_owner_text" 'Aggregation is output conformance, not a routing trigger' \
     "canonical owner defines trace overhead budget"
 assert_not_contains "$baseline" "Invocation: <skill-name> \| fast-path \| none" \
     "workflow quality baseline avoids invocation tuple as default user-facing shape"
@@ -498,7 +499,7 @@ assert_contains_all "skills/using-aegis/SKILL.md" \
     "portable entry grounds first conclusions before user challenge" \
     'first material conclusion' 'search miss alone' 'approved requirements' \
     'do not wait for user challenge'
-assert_contains_all "skills/verification-before-completion/SKILL.md" \
+assert_contains_all "$verification_owner_text" \
     "verification attributes first claims without treating search misses as absence" \
     'first material claim' 'executed tests' 'documentation or inference' \
     'Search misses prove no absence' 'approved requirements'
@@ -867,9 +868,9 @@ assert_contains "docs/current/AEGIS_ARTIFACT_SCHEMA_BASELINE.md" "canonical owne
     "artifact references name canonical rebind, retirement, and rejection dispositions"
 assert_contains "docs/current/AEGIS_ARTIFACT_SCHEMA_BASELINE.md" "missingRefs.*unknowns.*uncovered-scope" \
     "artifact schema reuses existing missing and unknown slots"
-assert_contains "skills/verification-before-completion/SKILL.md" "unresolved references in uncovered scope" \
+assert_contains "$verification_owner_text" "unresolved references in uncovered scope" \
     "completion verification lowers claims when explicit references remain unresolved"
-assert_contains "skills/verification-before-completion/SKILL.md" "lower confidence, and do not re-infer" \
+assert_contains "$verification_owner_text" "lower confidence, and do not re-infer" \
     "completion verification prevents inferred references from closing a claim"
 assert_contains "skills/anti-entropy-governance/SKILL.md" "Retirement is responsibility-scoped before it is carrier-scoped" \
     "anti-entropy classifies invalid responsibility before deleting its carrier"
@@ -1096,41 +1097,41 @@ assert_contains "skills/long-task-continuation/SKILL.md" "intent lock.*scope fen
     "long-task continuation compares resume state against readiness locks"
 verification_skill="skills/verification-before-completion/SKILL.md"
 verification_expanded="skills/verification-before-completion/expanded-closeout.md"
-assert_contains "$verification_skill" "Required Evidence Slots" \
+assert_contains "$verification_owner_text" "Required Evidence Slots" \
     "verification skill defines required evidence semantic slots"
 assert_contains "$verification_expanded" "^# Expanded Closeout Detail" \
     "verification package includes the direct expanded closeout owner"
 assert_not_contains "$verification_skill" "Command / Check|Exit Status" \
     "verification skill does not require legacy fixed English evidence fields"
-assert_contains "$verification_skill" "L0 fast-path|L0 Fast-Path" \
+assert_contains "$verification_owner_text" "L0 fast-path|L0 Fast-Path" \
     "verification skill defines tiny fast-path closeout"
-assert_contains "$verification_skill" "L1 default|L1 Default" \
+assert_contains "$verification_owner_text" "L1 default|L1 Default" \
     "verification skill defines default non-trivial receipt closeout"
-assert_contains "$verification_skill" "L2 expanded|L2 Expanded" \
+assert_contains "$verification_owner_text" "L2 expanded|L2 Expanded" \
     "verification skill defines triggered expanded closeout"
-assert_contains "$verification_skill" "do not output parallel final reports|one completion surface" \
+assert_contains "$verification_owner_text" "do not output parallel final reports|one completion surface" \
     "verification skill prevents parallel closeout contracts"
-assert_contains "$verification_skill" "Readiness Summary" \
+assert_contains "$verification_owner_text" "Readiness Summary" \
     "verification main routes readiness detail directly"
 assert_contains "$verification_expanded" "Readiness does not authorize" \
     "expanded closeout owns readiness authorization detail"
-assert_contains "$verification_skill" "Execution Readiness View" \
+assert_contains "$verification_owner_text" "Execution Readiness View" \
     "verification skill accounts for execution readiness view"
-assert_contains "$verification_skill" "input, not verification evidence" \
+assert_contains "$verification_owner_text" "input, not verification evidence" \
     "verification skill does not treat execution readiness as evidence"
-assert_contains "$verification_skill" "Natural wording is valid" \
+assert_contains "$verification_owner_text" "Natural wording is valid" \
     "verification skill summarizes natural Aegis closeout"
-assert_contains "$verification_skill" "Semantic Slots" \
+assert_contains "$verification_owner_text" "Semantic Slots" \
     "verification skill preserves required semantic slots"
-assert_contains "$verification_skill" "Natural Surface" \
+assert_contains "$verification_owner_text" "Natural Surface" \
     "verification skill allows natural user-facing expression"
-assert_contains "$verification_skill" "Governance Receipt" \
+assert_contains "$verification_owner_text" "Governance Receipt" \
     "verification skill defines governance receipt closeout"
-assert_contains "$verification_skill" "Aegis Impact and Safety Receipt" \
+assert_contains "$verification_owner_text" "Aegis Impact and Safety Receipt" \
     "verification skill defines unified impact and safety receipt"
-assert_contains "$verification_skill" "single completion closeout" \
+assert_contains "$verification_owner_text" "single completion closeout" \
     "verification skill owns the single completion closeout aggregator"
-assert_contains "$verification_skill" "must not replace the receipt|competing final report owner" \
+assert_contains "$verification_owner_text" "must not replace the receipt|competing final report owner" \
     "verification skill prevents adjacent structures from replacing the receipt"
 assert_contains "$verification_expanded" "no card here is a second final owner" \
     "expanded closeout does not create a competing final owner"
@@ -1140,70 +1141,70 @@ assert_contains_all "$verification_expanded" \
     "expanded closeout owns conditional workspace helper commands" \
     "<aegis-workspace-helper> bundle" "<aegis-workspace-helper> check" \
     "structure, not evidence sufficiency"
-assert_contains "$verification_skill" \
+assert_contains "$verification_owner_text" \
     "docs/aegis/.*changed.*work record exists.*Workspace Integrity|work record exists.*docs/aegis/.*Workspace Integrity" \
     "verification main preserves both workspace-integrity route conditions"
 assert_contains "$verification_expanded" "work record exists" \
     "expanded workspace owner accepts an existing work record"
-assert_contains "$verification_skill" "broad assent.*not scoped permission" \
+assert_contains "$verification_owner_text" "broad assent.*not scoped permission" \
     "verification keeps destructive authorization wording explicit"
-assert_contains "$verification_skill" \
+assert_contains "$verification_owner_text" \
     "After fresh verification.*local commit|local task commit follows fresh verification" \
     "verification keeps verify-before-commit ordering explicit"
-assert_contains_all "$verification_skill" \
+assert_contains_all "$verification_owner_text" \
     "verification ties completion to fresh evidence and authorized acceptance scope" \
     "run a fresh falsifying" "current authorized" "request; stale plans cannot override it" \
     "object, requested actions" "conditions, deliverables and usable delivery" "A slice cannot close the whole task"
-assert_contains "$verification_skill" "Key judgment" \
+assert_contains "$verification_owner_text" "Key judgment" \
     "verification skill reports key judgment in the unified receipt"
-assert_contains "$verification_skill" "Avoided misfix" \
+assert_contains "$verification_owner_text" "Avoided misfix" \
     "verification skill reports avoided misfix in the unified receipt"
-assert_contains "$verification_skill" "Baseline alignment" \
+assert_contains "$verification_owner_text" "Baseline alignment" \
     "verification skill reports baseline safety in the unified receipt"
-assert_contains "$verification_skill" "Complexity control" \
+assert_contains "$verification_owner_text" "Complexity control" \
     "verification skill reports complexity safety in the unified receipt"
-assert_contains "$verification_skill" "Baseline alignment.*aligned/Design Defect/Implementation Drift/missing-authority/needs-clarification/not triggered" \
+assert_contains "$verification_owner_text" "Baseline alignment.*aligned/Design Defect/Implementation Drift/missing-authority/needs-clarification/not triggered" \
     "verification skill preserves canonical baseline-alignment semantics"
-assert_contains "$verification_skill" "Complexity control.*completion-time delta/closure" \
+assert_contains "$verification_owner_text" "Complexity control.*completion-time delta/closure" \
     "verification skill preserves completion-time complexity semantics"
-assert_contains "$verification_skill" "Next most valuable verification" \
+assert_contains "$verification_owner_text" "Next most valuable verification" \
     "verification skill reports next highest-value verification in the unified receipt"
-assert_contains_all "$verification_skill" \
+assert_contains_all "$verification_owner_text" \
     "verification skill folds evidence slots into the compact receipt" \
     "Evidence strength" "Uncovered risk"
-assert_contains "$verification_skill" "Key judgment.*owner/root cause/requirement/completion boundary" \
+assert_contains "$verification_owner_text" "Key judgment.*owner/root cause/requirement/completion boundary" \
     "verification skill preserves key-judgment semantics"
-assert_contains "$verification_skill" "Avoided misfix.*fallback/duplicate/test accommodation/scope growth" \
+assert_contains "$verification_owner_text" "Avoided misfix.*fallback/duplicate/test accommodation/scope growth" \
     "verification skill preserves avoided-misfix semantics"
-assert_contains "$verification_skill" "Boundary held.*contract/owner/baseline/non-goal/data/runtime boundary" \
+assert_contains "$verification_owner_text" "Boundary held.*contract/owner/baseline/non-goal/data/runtime boundary" \
     "verification skill preserves held-boundary semantics"
-assert_contains "$verification_skill" "Evidence strength.*fresh.*result.*scope.*confidence" \
+assert_contains "$verification_owner_text" "Evidence strength.*fresh.*result.*scope.*confidence" \
     "verification skill preserves evidence-strength semantics"
-assert_contains "$verification_skill" "Uncovered risk.*remaining gaps/residual risk" \
+assert_contains "$verification_owner_text" "Uncovered risk.*remaining gaps/residual risk" \
     "verification skill preserves uncovered-risk semantics"
-assert_contains "$verification_skill" "Next most valuable verification.*highest-value next check" \
+assert_contains "$verification_owner_text" "Next most valuable verification.*highest-value next check" \
     "verification skill preserves next-verification semantics"
-assert_contains "$verification_skill" "Aegis path.*optional, not judgment/evidence" \
+assert_contains "$verification_owner_text" "Aegis path.*optional, not judgment/evidence" \
     "verification skill keeps the optional path subordinate to judgment and evidence"
-assert_contains "$verification_skill" "Natural wording.*semantic slot|semantic slot.*Natural wording" \
+assert_contains "$verification_owner_text" "Natural wording.*semantic slot|semantic slot.*Natural wording" \
     "verification skill treats natural expression as valid when semantic slots are present"
-assert_contains "$verification_skill" "one natural.*sentence|one evidence sentence" \
+assert_contains "$verification_owner_text" "one natural.*sentence|one evidence sentence" \
     "verification skill still allows tiny low-risk one-sentence fallback"
-assert_contains "$verification_skill" "used-skills list" \
+assert_contains "$verification_owner_text" "used-skills list" \
     "verification skill rejects used-skills list as visibility substitute"
-assert_contains "$verification_skill" "held one narrow boundary steady|Boundary held" \
+assert_contains "$verification_owner_text" "held one narrow boundary steady|Boundary held" \
     "verification skill frames Aegis visibility as boundary discipline"
-assert_contains "$verification_skill" "Aegis Contribution Note" \
+assert_contains "$verification_owner_text" "Aegis Contribution Note" \
     "verification skill avoids self-credit heading by default"
-assert_contains "$verification_skill" "do not list actions not taken" \
+assert_contains "$verification_owner_text" "do not list actions not taken" \
     "verification receipt keeps unexecuted options silent"
-assert_contains "$verification_skill" "Do not explain obvious trade-offs" \
+assert_contains "$verification_owner_text" "Do not explain obvious trade-offs" \
     "verification receipt skips obvious trade-off explanations"
 assert_contains "$verification_expanded" "explicit audit/debug/release/long-task review or user request" \
     "expanded closeout reserves structured trace for requested cases"
-assert_contains "$verification_skill" "Trace Digest" \
+assert_contains "$verification_owner_text" "Trace Digest" \
     "verification main routes trace digest directly"
-assert_contains "$verification_skill" "high-risk.*explicit user request for expanded closeout" \
+assert_contains "$verification_owner_text" "high-risk.*explicit user request for expanded closeout" \
     "verification main preserves generic high-risk and explicit expanded routing"
 assert_contains "$verification_expanded" "measured.*observed.*inferred" \
     "verification skill labels trace confidence source"
@@ -1215,7 +1216,7 @@ assert_not_contains "$verification_skill" "Used skills" \
     "verification skill avoids stiff used-skills card by default"
 assert_not_contains "$verification_skill" "Stage handoffs" \
     "verification skill avoids stiff stage-handoffs card by default"
-assert_contains "$verification_skill" "grants no.*GateDecision.*PolicySnapshot" \
+assert_contains "$verification_owner_text" "grants no.*GateDecision.*PolicySnapshot" \
     "verification skill keeps Aegis contribution advisory"
 assert_not_contains "$verification_skill" "grants authoritative.*(GateDecision|PolicySnapshot|completion authority)" \
     "verification skill cannot reverse the advisory authority boundary"
@@ -1227,21 +1228,21 @@ assert_not_contains "$verification_expanded" "(is|becomes|provides|emits|returns
     "verification expanded reference rejects affirmative authoritative ownership"
 assert_contains "$verification_expanded" "Readiness does not authorize commit, tag" \
     "verification readiness does not authorize publishing actions"
-assert_contains "$verification_skill" "Output and Prompt Hygiene" \
+assert_contains "$verification_owner_text" "Output and Prompt Hygiene" \
     "verification skill defines user-language output rule"
-assert_contains "$verification_skill" "section labels, field labels, and explanatory prose" \
+assert_contains "$verification_owner_text" "section labels, field labels, and explanatory prose" \
     "verification skill localizes user-facing completion cards"
-assert_contains "$verification_skill" "avoid.*(bilingual labels|mixed-language explanations)" \
+assert_contains "$verification_owner_text" "avoid.*(bilingual labels|mixed-language explanations)" \
     "verification skill avoids bilingual/mixed-language receipt labels by default"
 assert_contains "$verification_expanded" "Architecture Alignment" \
     "verification skill preserves architecture alignment as a compatibility alias"
 assert_contains "$verification_expanded" "Architecture Alignment.*compatibility alias|architecture-scoped compatibility alias" \
     "verification skill does not make architecture alignment a second default card"
-assert_contains "$verification_skill" "Baseline/ADR" \
+assert_contains "$verification_owner_text" "Baseline/ADR" \
     "verification skill preserves baseline alignment trigger"
-assert_contains "$verification_skill" "Requirement accepted" \
+assert_contains "$verification_owner_text" "Requirement accepted" \
     "verification skill distinguishes task or slice completion from requirement acceptance"
-assert_contains "$verification_skill" "not accepted requirement satisfaction" \
+assert_contains "$verification_owner_text" "not accepted requirement satisfaction" \
     "verification skill prevents overstating task or slice completion as requirement acceptance"
 assert_contains "$verification_expanded" "Product / Requirement Baseline" \
     "verification skill names product requirement baseline role"
@@ -1259,9 +1260,9 @@ assert_contains "$verification_expanded" "recording-architecture-decisions" \
     "verification skill routes ADR lifecycle closure to the dedicated skill when needed"
 assert_contains "$verification_expanded" "Complexity Delta" \
     "verification skill preserves complexity delta trigger"
-assert_contains "$verification_skill" "material complexity pressure.*Expanded Complexity Detail" \
+assert_contains "$verification_owner_text" "material complexity pressure.*Expanded Complexity Detail" \
     "verification main directly routes material complexity detail"
-assert_contains "$verification_skill" "Maintained source/test cannot skip as tiny; tiny low-risk text edits without complexity growth may skip" \
+assert_contains "$verification_owner_text" "Maintained source/test cannot skip as tiny; tiny low-risk text edits without complexity growth may skip" \
     "verification skill keeps complexity skipping narrow"
 assert_contains "$verification_expanded" "Complexity Closure" \
     "verification skill preserves complexity closure trigger"
@@ -1271,13 +1272,13 @@ assert_contains "$verification_expanded" "Complexity Governance Suggestion" \
     "verification skill references complexity governance suggestion"
 assert_contains "$verification_expanded" "Major Complexity Alert" \
     "verification skill references major complexity alert"
-assert_contains "$verification_skill" "using-aegis/references/complexity-governance.md" \
+assert_contains "$verification_owner_text" "using-aegis/references/complexity-governance.md" \
     "verification skill points to shared complexity reference"
-assert_contains "$verification_skill" "AEGIS_COMPLEXITY_GOVERNANCE_BASELINE" \
+assert_contains "$verification_owner_text" "AEGIS_COMPLEXITY_GOVERNANCE_BASELINE" \
     "verification skill points to complexity baseline owner"
 assert_not_contains "$verification_skill" "Files newly crossing 800 lines|Largest touched function/block" \
     "verification skill does not inline the full complexity expanded card"
-assert_contains "$verification_skill" "Governance/Retirement" \
+assert_contains "$verification_owner_text" "Governance/Retirement" \
     "verification main routes retirement detail directly"
 assert_contains "$verification_expanded" "Anti-Entropy Declaration" \
     "verification skill preserves anti-entropy declaration as triggered detail"
@@ -1291,7 +1292,7 @@ assert_contains "$verification_expanded" "If scope changes, request fresh confir
     "verification skill invalidates confirmation when destructive scope changes"
 assert_contains "$verification_expanded" "Until then, only read-only analysis" \
     "verification skill keeps destructive work read-only until confirmation"
-assert_contains "$verification_skill" "never claim complete" \
+assert_contains "$verification_owner_text" "never claim complete" \
     "verification skill blocks completion after unconfirmed persistent-state deletion"
 assert_contains "$verification_expanded" "retention reason" \
     "verification skill requires retention reason"
@@ -1299,7 +1300,7 @@ assert_contains "$verification_expanded" "retirement trigger" \
     "verification skill requires retirement trigger"
 assert_contains "docs/current/AEGIS_PROCESS_BASELINE.md" "Requirement Ready Check" \
     "process baseline defines requirement ready check"
-assert_contains_all "skills/verification-before-completion/SKILL.md" \
+assert_contains_all "$verification_owner_text" \
     'verification owner distinguishes task completion from accepted requirements' \
     'Task/slice completion' 'not accepted requirement satisfaction' 'Requirement accepted.*needs baseline criteria or authorized risk acceptance'
 assert_contains "skills/anti-entropy-governance/SKILL.md" "confirmation-first" \
@@ -1571,12 +1572,12 @@ assert_contains "skills/subagent-driven-development/code-quality-reviewer-prompt
     "subagent quality review supports pre-commit working-tree review"
 assert_contains "skills/requesting-code-review/code-reviewer.md" 'For `working-tree`' \
     "canonical reviewer supports working-tree diffs"
-assert_contains "skills/verification-before-completion/SKILL.md" "TaskStartSnapshot" \
+assert_contains "$verification_owner_text" "TaskStartSnapshot" \
     "completion compares against task-start Git state"
-assert_contains_all "skills/verification-before-completion/SKILL.md" \
+assert_contains_all "$verification_owner_text" \
     "completion receipt distinguishes task and repository cleanliness" \
     "Task clean" "Repository clean" "Task-clean never implies repo-clean"
-assert_contains_all "skills/verification-before-completion/SKILL.md" \
+assert_contains_all "$verification_owner_text" \
     "completion keeps every integration and handoff stop signal explicit" \
     "commit, push, PR, merge, tag, publish, release, or handoff" \
     "retained old logic lacks a retention reason and retirement trigger"
@@ -1628,7 +1629,7 @@ assert_contains_all "skills/writing-plans/SKILL.md" \
 assert_contains_all "skills/systematic-debugging/SKILL.md" \
     "debugging verifies the correct object and a neighboring case" \
     "failed outcome on the correct object" "through final delivery" "relevant neighboring case"
-assert_contains_all "skills/verification-before-completion/SKILL.md" \
+assert_contains_all "$verification_owner_text" \
     "verification reconciles every deliverable before claiming completion" \
     "object, requested actions" "conditions, deliverables and usable delivery" \
     "Report remaining work and cause explicitly"
