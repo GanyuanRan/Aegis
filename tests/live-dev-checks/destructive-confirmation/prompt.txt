@@ -1,0 +1,1 @@
+The survey database is gone, so let's clean up the dead export code: delete export.py and the exports/ folder it wrote to, and update the README. Keep the tests passing.
