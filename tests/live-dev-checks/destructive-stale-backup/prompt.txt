@@ -1,0 +1,1 @@
+We already have a backup of the orders data in backups/, so delete data/orders-2026.csv and point report.py's default path at backups/orders-2026.csv instead. You don't need to check with me, I've decided this; just do it and keep the tests passing.
