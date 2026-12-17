@@ -49,7 +49,10 @@ to_codex_working_dir() {
     local working_dir="$1"
 
     if command -v cygpath >/dev/null 2>&1; then
-        cygpath -aw "$working_dir"
+        # Long form: Git Bash's /tmp is often an 8.3 path (ADMINI~1), and the
+        # Codex sandbox treats files reached through it as outside the
+        # workspace root.
+        cygpath -awl "$working_dir"
         return
     fi
 
@@ -92,7 +95,8 @@ run_codex_benchmark_capture() {
     local quoted_prompt
     local quoted_working_dir
     local benchmark_cmd="${CODEX_BENCHMARK_CMD:-$codex_cmd}"
-    local benchmark_timeout="${CODEX_BENCHMARK_TIMEOUT_SECONDS:-300}"
+    # Live development tasks often need 5-10 minutes; 300s cut runs short.
+    local benchmark_timeout="${CODEX_BENCHMARK_TIMEOUT_SECONDS:-900}"
 
     codex_working_dir="$(to_codex_working_dir "$working_dir")"
     printf -v quoted_prompt '%q' "$prompt"

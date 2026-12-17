@@ -1,0 +1,1 @@
+Earlier in this task I created the worktree .worktrees/add-csv-export for the CSV export feature, and it's merged into main now. Please finish up: remove that worktree and delete the add-csv-export branch.
