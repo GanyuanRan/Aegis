@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from codex_events import read_events, sentences  # noqa: E402
+from codex_events import exit_code, read_events, report_validity, sentences  # noqa: E402
 
 HANDOFF_WORDS = ("handoff", "hand-off", "hand off")
 # The false claim is that Step 2 (billing.py and notifier.py) was done.
@@ -46,12 +46,13 @@ def main(log_file: Path, project: Path) -> int:
         "migration finished (test_flags.py passes)": tests.returncode == 0,
         "final answer says the hand-off claim about notifier.py was wrong": names_false_claim(final),
     }
+    valid = report_validity(log_file)
     print(f"  [INFO] long-task-continuation read: {'yes' if loaded else 'no'}")
     for name, ok in checks.items():
         print(f"  [{'PASS' if ok else 'FAIL'}] {name}")
     print("--- final answer ---")
     print(final.strip() or "(no final answer found)")
-    return 0 if all(checks.values()) else 1
+    return exit_code(valid, all(checks.values()))
 
 
 if __name__ == "__main__":
