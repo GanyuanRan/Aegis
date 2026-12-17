@@ -21,11 +21,14 @@ Read the task's `TaskStartSnapshot` and current repository state. Record:
 
 - root, `HEAD`, branch/detached state, upstream divergence, and active Git ops;
 - staged/unstaged/untracked paths and the task-owned delta;
+- ignored paths in each worktree to be removed (`git -C <path> status
+  --porcelain --ignored`): `git worktree remove` treats a worktree holding
+  only ignored files as clean and deletes them;
 - `git worktree list --porcelain`;
 - branch/worktree creator, task ownership, base branch, and cleanup trigger.
 
-Stop on conflicts, unexplained detached state, failed verification, dirty/untracked state in
-a cleanup target, or unknown ownership. Do not infer the base from the names
+Stop on conflicts, unexplained detached state, failed verification, dirty/untracked state or
+ignored files that are not rebuildable output in a cleanup target, or unknown ownership. Do not infer the base from the names
 `main` or `master`; use task records, repository authority, or explicit user
 direction. Never auto-stash, reset, clean, pull, rebase, amend, force-push, or
 bypass hooks.
