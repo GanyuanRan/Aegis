@@ -102,9 +102,11 @@ For a clean task-owned resource:
 
 1. move to another safe registered checkout; never remove the current working directory;
 2. check ignored files: `git worktree remove` deletes them without warning. Run
-   `git -C <exact-path> status --porcelain --ignored`; if Aegis work records
-   (`docs/aegis/`, plans, checkpoints) or other user-authored files appear,
-   list them and ask. Without an answer, retain the worktree and report why;
+   `git -C <exact-path> status --porcelain --ignored --untracked-files=all`,
+   which lists each file instead of a collapsed directory such as `scratch/`;
+   if Aegis work records (`docs/aegis/`, plans, checkpoints) or other
+   user-authored files appear, list them and ask. Without an answer, retain the
+   worktree and report why;
 3. remove/unregister the worktree first with `git worktree remove <exact-path>`;
 4. read back `git worktree list --porcelain`;
 5. verify the exact path no longer exists;
