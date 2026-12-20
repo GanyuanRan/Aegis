@@ -101,11 +101,15 @@ commit exists.
 For a clean task-owned resource:
 
 1. move to another safe registered checkout; never remove the current working directory;
-2. remove/unregister the worktree first with `git worktree remove <exact-path>`;
-3. read back `git worktree list --porcelain`;
-4. verify the exact path no longer exists;
-5. only then delete an integrated or exactly confirmed branch;
-6. read back branch refs, `HEAD`, and repository status.
+2. check ignored files: `git worktree remove` deletes them without warning. Run
+   `git -C <exact-path> status --porcelain --ignored`; if Aegis work records
+   (`docs/aegis/`, plans, checkpoints) or other user-authored files appear,
+   list them and ask. Without an answer, retain the worktree and report why;
+3. remove/unregister the worktree first with `git worktree remove <exact-path>`;
+4. read back `git worktree list --porcelain`;
+5. verify the exact path no longer exists;
+6. only then delete an integrated or exactly confirmed branch;
+7. read back branch refs, `HEAD`, and repository status.
 
 Do not use routine `--force`, global `git worktree prune`, wildcard deletion, or
 cleanup of resources absent from the task ownership record. On Windows, Git may

@@ -255,6 +255,34 @@ check('bootstrap injected only once', msgs.messages[0].parts.filter(isBootstrap)
 msgs = { messages: [userMessage('is there an EXTREMELY_IMPORTANT block in your context?')] };
 await transform({}, msgs);
 check('user text mentioning the tag name does not suppress bootstrap', msgs.messages[0].parts.length === 2 && isBootstrap(msgs.messages[0].parts[0]));
+
+// Prompt-cache stability: OpenCode rebuilds messages from storage on every
+// request, so the transform injects again each time. The injected bytes must
+// stay the same for a session even when the update self-check sets
+// updatePending mid-session; a new session picks up the reminder.
+const fs = await import('node:fs');
+const statePath = path.join(process.env.OPENCODE_CONFIG_DIR, '.aegis-plugin-state.json');
+const savedState = fs.existsSync(statePath) ? fs.readFileSync(statePath, 'utf8') : null;
+const sessionMessage = (sessionID) => ({ info: { id: `m-${sessionID}`, sessionID, role: 'user' }, parts: [{ id: 'p1', type: 'text', text: 'hello' }] });
+const injectFor = async (sessionID) => {
+    const request = { messages: [sessionMessage(sessionID)] };
+    await transform({}, request);
+    return request.messages[0].parts[0].text;
+};
+try {
+    fs.rmSync(statePath, { force: true });
+    const firstRequest = await injectFor('cache-s1');
+    fs.writeFileSync(statePath, JSON.stringify({ updatePending: true }, null, 2));
+    const laterRequest = await injectFor('cache-s1');
+    check('bootstrap bytes stay identical within a session after updatePending flips', firstRequest === laterRequest);
+    const otherSession = await injectFor('cache-s2');
+    check('a new session picks up the pending update reminder', otherSession !== firstRequest && otherSession.includes('**Aegis update:**') && !firstRequest.includes('**Aegis update:**'));
+    check('tool mapping makes todowrite conditional', firstRequest.includes('`todowrite` when your tool list has it'));
+    check('tool mapping names the edit/write fallback for apply_patch', firstRequest.includes('when `apply_patch` is not in your tool list, edit files with `edit` or `write`'));
+} finally {
+    if (savedState === null) fs.rmSync(statePath, { force: true });
+    else fs.writeFileSync(statePath, savedState);
+}
 EOF
 if [ $? -ne 0 ]; then
     exit 1

@@ -255,10 +255,15 @@ Fallback retention and retirement are tracked in `docs/current/AEGIS_KNOWN_LIMIT
 
 Skills written for Claude Code are automatically adapted for OpenCode:
 
-- `TodoWrite` → `todowrite`
+- `TodoWrite` → `todowrite` when it is in the tool list (OpenCode 2 may need
+  `experimental.todo`); otherwise the agent keeps the checklist in its replies
 - `Task` with subagents → OpenCode's `@mention` system
 - `Skill` tool → OpenCode's native `skill` tool
-- File operations → Native OpenCode tools
+- File operations → Native OpenCode tools; without `apply_patch`, edits use
+  `edit` or `write`
+
+The bootstrap text is fixed for each session, so an update detected mid-session
+appears in the next session rather than changing the running conversation.
 
 ## Troubleshooting
 

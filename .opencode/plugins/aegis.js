@@ -498,6 +498,48 @@ const getSessionState = (state, sessionID) => {
   return entry;
 };
 
+const OPENCODE_TOOL_MAPPING = `**Tool Mapping for OpenCode:**
+When skills reference tools you don't have, substitute OpenCode equivalents:
+- \`TodoWrite\` → \`todowrite\` when your tool list has it (OpenCode 2 may need \`experimental.todo\`); otherwise keep the checklist in your replies
+- \`Task\` tool with subagents → Use OpenCode's subagent system (@mention)
+- \`Skill\` tool → OpenCode's native \`skill\` tool
+- \`Read\`, \`Write\`, \`Edit\`, \`Bash\` → Your native tools; when \`apply_patch\` is not in your tool list, edit files with \`edit\` or \`write\`
+
+Use OpenCode's native \`skill\` tool to list and load skills.`;
+
+// Compact bootstrap: the using-aegis hot path plus routing contract and tool
+// mapping. Returns null when the using-aegis skill is not installed.
+export const buildBootstrapContent = ({ skillsDir, configDir, homeDir }) => {
+  const skillPath = path.join(skillsDir, 'using-aegis', 'SKILL.md');
+  if (!fs.existsSync(skillPath)) return null;
+  const { content } = extractAndStripFrontmatter(fs.readFileSync(skillPath, 'utf8'));
+
+  return `${BOOTSTRAP_HEAD}
+${pendingUpdateReminder(configDir)}
+
+Aegis TDD mode: ${tddMode(homeDir)}. off is the default and disables automatic TDD while verification-before-completion still applies; auto routes strict TDD only when risk warrants.
+
+**ROUTING CONTRACT (this turn):** Before your first non-readonly tool call you MUST either (1) call the \`skill\` tool and load the relevant Aegis skill for this task, or (2) explicitly declare \`Route: fast-path\` with a one-line reason. There is no silent pass: doing neither triggers a visible routing-guard marker on your first non-readonly tool call. The compact using-aegis hot path is already loaded below, so do not load it again; load the task-specific skill a rule below matches, or declare fast-path.
+
+${content}
+
+${OPENCODE_TOOL_MAPPING}
+</EXTREMELY_IMPORTANT>`;
+};
+
+// Return the bootstrap already used for this session, building it on first
+// use. Keeping the bytes fixed for a session keeps the conversation prefix, and
+// with it the provider prompt cache, stable across requests. A missing skill is
+// not cached so a later request can retry.
+const sessionBootstrap = (cache, message, build) => {
+  const key = message.info.sessionID || message.info.id || 'default';
+  if (cache.has(key)) return cache.get(key);
+  if (cache.size > 500) cache.clear();
+  const text = build();
+  if (text) cache.set(key, text);
+  return text;
+};
+
 const buildRoutingGuardText = () => `\n[${ROUTING_GUARD_MARKER}] No routing decision was recorded before this session's first non-readonly tool call. If this task is non-trivial, call the \`skill\` tool now and load the matching Aegis skill (for example brainstorming, systematic-debugging, writing-plans, or verification-before-completion); otherwise explicitly declare \`Route: fast-path\` with a reason. Advisory only; execution continues.\n`;
 
 export const AegisPlugin = async ({ client, directory }) => {
@@ -508,6 +550,12 @@ export const AegisPlugin = async ({ client, directory }) => {
   const globalSkillsDir = path.join(configDir, 'skills');
 
   const sessionState = new Map();
+  // Bootstrap text frozen per session. The transform runs on every request and
+  // the bootstrap sits at the start of the first user message, so any change in
+  // its bytes mid-session (for example the update self-check setting
+  // updatePending) would invalidate the provider prompt cache for the whole
+  // conversation. Sessions started later pick up the current state.
+  const sessionBootstraps = new Map();
 
   // Keep Aegis skills inside an OpenCode-native discovery path.
   // The host currently documents ~/.config/opencode/skills as a supported
@@ -533,37 +581,6 @@ export const AegisPlugin = async ({ client, directory }) => {
       // The self-check must never interfere with plugin startup.
     });
 
-  // Helper to generate compact bootstrap content
-  const getBootstrapContent = () => {
-    // Try to load using-aegis skill
-    const skillPath = path.join(aegisSkillsDir, 'using-aegis', 'SKILL.md');
-    if (!fs.existsSync(skillPath)) return null;
-
-    const fullContent = fs.readFileSync(skillPath, 'utf8');
-    const { content } = extractAndStripFrontmatter(fullContent);
-
-    const toolMapping = `**Tool Mapping for OpenCode:**
-When skills reference tools you don't have, substitute OpenCode equivalents:
-- \`TodoWrite\` → \`todowrite\`
-- \`Task\` tool with subagents → Use OpenCode's subagent system (@mention)
-- \`Skill\` tool → OpenCode's native \`skill\` tool
-- \`Read\`, \`Write\`, \`Edit\`, \`Bash\` → Your native tools
-
-Use OpenCode's native \`skill\` tool to list and load skills.`;
-
-    return `${BOOTSTRAP_HEAD}
-${pendingUpdateReminder(configDir)}
-
-Aegis TDD mode: ${tddMode(homeDir)}. off is the default and disables automatic TDD while verification-before-completion still applies; auto routes strict TDD only when risk warrants.
-
-**ROUTING CONTRACT (this turn):** Before your first non-readonly tool call you MUST either (1) call the \`skill\` tool and load the relevant Aegis skill for this task, or (2) explicitly declare \`Route: fast-path\` with a one-line reason. There is no silent pass: doing neither triggers a visible routing-guard marker on your first non-readonly tool call. The compact using-aegis hot path is already loaded below, so do not load it again; load the task-specific skill a rule below matches, or declare fast-path.
-
-${content}
-
-${toolMapping}
-</EXTREMELY_IMPORTANT>`;
-  };
-
   return {
     // Inject skills path into live config so OpenCode discovers Aegis skills
     // without requiring manual symlinks or config file edits.
@@ -583,12 +600,13 @@ ${toolMapping}
     //   2. Multiple system messages breaking Qwen and other models (#894)
     'experimental.chat.messages.transform': async (_input, output) => {
       if (activationMode(homeDir) === 'explicit') return;
-      const bootstrap = getBootstrapContent();
-      if (!bootstrap || !output.messages.length) return;
       const firstUser = output.messages.find(m => m.info.role === 'user');
       if (!firstUser || !firstUser.parts.length) return;
       // Only inject once: look for our own bootstrap part, not a keyword.
       if (firstUser.parts.some(p => p.type === 'text' && typeof p.text === 'string' && p.text.startsWith(BOOTSTRAP_HEAD))) return;
+      const bootstrap = sessionBootstrap(sessionBootstraps, firstUser, () =>
+        buildBootstrapContent({ skillsDir: aegisSkillsDir, configDir, homeDir }));
+      if (!bootstrap) return;
       const ref = firstUser.parts[0];
       firstUser.parts.unshift({ ...ref, type: 'text', text: bootstrap });
     },
