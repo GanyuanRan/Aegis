@@ -75,13 +75,16 @@ require the temporary worktree to remain.
 
 ### Keep branch
 
-Retain the branch. Remove a clean task-created temporary worktree by default;
-retain it only for an explicit ongoing-checkout need and report why.
+Retain the branch. Remove a clean task-created temporary worktree by default,
+through Step 6 including its ignored-file check; retain it only for an explicit
+ongoing-checkout need and report why.
 
 ### Discard
 
-After exact confirmation, remove only the named clean task-owned worktree, then
-the named branch. If either differs from the confirmation, stop and ask again.
+After exact confirmation, remove only the named clean task-owned worktree,
+through Step 6 including its ignored-file check, then the named branch. If
+either differs from the confirmation, or ignored files the confirmation did not
+name would be lost, stop and ask again.
 
 ## Step 5: Prove Integration Before Branch Deletion
 
@@ -103,10 +106,12 @@ For a clean task-owned resource:
 1. move to another safe registered checkout; never remove the current working directory;
 2. check ignored files: `git worktree remove` deletes them without warning. Run
    `git -C <exact-path> status --porcelain --ignored --untracked-files=all`,
-   which lists each file instead of a collapsed directory such as `scratch/`;
-   if Aegis work records (`docs/aegis/`, plans, checkpoints) or other
-   user-authored files appear, list them and ask. Without an answer, retain the
-   worktree and report why;
+   which lists each file instead of a collapsed directory such as `scratch/`.
+   An entry that still ends in `/` (for example a nested repository) hides its
+   files: inspect its contents or treat it as user-authored. If Aegis work
+   records (`docs/aegis/`, plans, checkpoints) or other user-authored files
+   appear, list them and ask. Without an answer, retain the worktree and report
+   why;
 3. remove/unregister the worktree first with `git worktree remove <exact-path>`;
 4. read back `git worktree list --porcelain`;
 5. verify the exact path no longer exists;

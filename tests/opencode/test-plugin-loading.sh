@@ -211,10 +211,12 @@ const hooks = await module.AegisPlugin({ client: {}, directory: path.dirname(plu
 const after = hooks['tool.execute.after'];
 const before = hooks['tool.execute.before'];
 
+// Throw instead of exiting so `finally` blocks restore shared state; an
+// uncaught rejection still exits non-zero.
 const check = (name, condition) => {
     if (!condition) {
         console.error(`  [FAIL] ${name}`);
-        process.exit(1);
+        throw new Error(name);
     }
     console.log(`  [PASS] ${name}`);
 };
@@ -279,6 +281,9 @@ try {
     check('a new session picks up the pending update reminder', otherSession !== firstRequest && otherSession.includes('**Aegis update:**') && !firstRequest.includes('**Aegis update:**'));
     check('tool mapping makes todowrite conditional', firstRequest.includes('`todowrite` when your tool list has it'));
     check('tool mapping names the edit/write fallback for apply_patch', firstRequest.includes('when `apply_patch` is not in your tool list, edit files with `edit` or `write`'));
+    // Capacity boundary: many later sessions must not evict an older session's snapshot.
+    for (let i = 0; i < 600; i += 1) await injectFor(`cache-fill-${i}`);
+    check('an older session keeps its bootstrap after 600 more sessions', (await injectFor('cache-s1')) === firstRequest);
 } finally {
     if (savedState === null) fs.rmSync(statePath, { force: true });
     else fs.writeFileSync(statePath, savedState);

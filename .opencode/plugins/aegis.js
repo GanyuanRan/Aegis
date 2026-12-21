@@ -529,15 +529,20 @@ ${OPENCODE_TOOL_MAPPING}
 
 // Return the bootstrap already used for this session, building it on first
 // use. Keeping the bytes fixed for a session keeps the conversation prefix, and
-// with it the provider prompt cache, stable across requests. A missing skill is
-// not cached so a later request can retry.
+// with it the provider prompt cache, stable across requests. Entries are never
+// evicted, because rebuilding an older session's text could change its bytes;
+// sessions share one copy of each distinct text, so an entry costs only its key.
+// A missing skill is not cached so a later request can retry.
 const sessionBootstrap = (cache, message, build) => {
   const key = message.info.sessionID || message.info.id || 'default';
   if (cache.has(key)) return cache.get(key);
-  if (cache.size > 500) cache.clear();
   const text = build();
-  if (text) cache.set(key, text);
-  return text;
+  if (!text) return text;
+  cache.texts = cache.texts || new Map();
+  if (!cache.texts.has(text)) cache.texts.set(text, text);
+  const shared = cache.texts.get(text);
+  cache.set(key, shared);
+  return shared;
 };
 
 const buildRoutingGuardText = () => `\n[${ROUTING_GUARD_MARKER}] No routing decision was recorded before this session's first non-readonly tool call. If this task is non-trivial, call the \`skill\` tool now and load the matching Aegis skill (for example brainstorming, systematic-debugging, writing-plans, or verification-before-completion); otherwise explicitly declare \`Route: fast-path\` with a reason. Advisory only; execution continues.\n`;

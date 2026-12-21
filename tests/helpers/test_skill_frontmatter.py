@@ -12,6 +12,7 @@ Fields outside the specification must be listed in HOST_EXTENSION_FIELDS with
 the host that reads them, so a new field is a reviewed decision rather than an
 accident that strict loaders may reject.
 """
+import json
 from pathlib import Path
 import re
 import tempfile
@@ -55,10 +56,35 @@ def parse_frontmatter(text):
     return fields
 
 
-def unquote(value):
-    if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
-        return value[1:-1]
-    return value
+BLOCK_INDICATOR_RE = re.compile(r"^[|>][+-]?$")
+
+
+def decode_scalar(raw):
+    """Decode a flat YAML scalar as a loader would see it.
+
+    Handles quoted values with a trailing comment, block scalars (`|`, `>`)
+    whose text sits on the continuation lines, and plain values with a trailing
+    comment. That covers the forms skill frontmatter uses; anything else is
+    returned as written.
+    """
+    first, *rest = raw.split("\n")
+    first = first.strip()
+    rest = [line.strip() for line in rest]
+    if first[:1] == '"':
+        end = 1
+        while end < len(first) and (first[end] != '"' or first[end - 1] == "\\"):
+            end += 1
+        try:
+            return json.loads(first[: end + 1])
+        except ValueError:
+            return first[1:end]
+    if first[:1] == "'":
+        match = re.match(r"'((?:[^']|'')*)'", first)
+        return match.group(1).replace("''", "'") if match else first[1:]
+    first = re.sub(r"(^|\s)#.*$", "", first).strip()
+    if BLOCK_INDICATOR_RE.match(first):
+        return ("\n" if first[0] == "|" else " ").join(line for line in rest if line).strip()
+    return " ".join([first, *rest]).strip()
 
 
 def skill_problems(skill_file):
@@ -79,7 +105,7 @@ def skill_problems(skill_file):
             problems.append(f"field {key!r} is not in the Agent Skills specification or HOST_EXTENSION_FIELDS")
         elif skill_dir not in allowed:
             problems.append(f"host extension field {key!r} is not approved for this skill")
-    name = unquote(fields.get("name", ""))
+    name = decode_scalar(fields.get("name", ""))
     if not name:
         problems.append("missing required `name`")
     else:
@@ -87,12 +113,12 @@ def skill_problems(skill_file):
             problems.append(f"`name` {name!r} must be 1-64 lowercase letters, digits and single hyphens")
         if name != skill_dir:
             problems.append(f"`name` {name!r} does not match directory {skill_dir!r}")
-    description = unquote(fields.get("description", ""))
+    description = decode_scalar(fields.get("description", ""))
     if not description.strip():
         problems.append("missing required `description`")
     elif len(description) > 1024:
         problems.append(f"`description` is {len(description)} characters (limit 1024)")
-    if "compatibility" in fields and len(unquote(fields["compatibility"])) > 500:
+    if "compatibility" in fields and len(decode_scalar(fields["compatibility"])) > 500:
         problems.append("`compatibility` exceeds 500 characters")
     return problems
 
@@ -143,6 +169,17 @@ class CheckerControlTests(unittest.TestCase):
 
     def test_host_extension_outside_approved_skill(self):
         self.assert_flags("demo", "---\nname: demo\ndescription: x\nalwaysApply: true\n---", "not approved")
+
+    def test_values_that_decode_to_empty_are_rejected(self):
+        for raw in (">", "|", '"" # TODO', "''", "# only a comment"):
+            with self.subTest(raw=raw):
+                self.assert_flags("demo", f"---\nname: demo\ndescription: {raw}\n---", "missing required `description`")
+
+    def test_decoded_values_are_validated(self):
+        self.assertEqual(self.problems_for("demo", "---\nname: demo\ndescription: >\n  Use when\n  testing.\n---"), [])
+        self.assertEqual(self.problems_for("demo", '---\nname: "demo" # quoted\ndescription: x # note\n---'), [])
+        self.assert_flags("demo", "---\nname: demo\ndescription: >\n  " + "x" * 1025 + "\n---", "limit 1024")
+        self.assert_flags("demo", '---\nname: "Demo"\ndescription: x\n---', "lowercase")
 
 
 if __name__ == "__main__":
