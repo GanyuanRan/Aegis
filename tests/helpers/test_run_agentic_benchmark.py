@@ -1304,6 +1304,21 @@ class RunnerContractTest(unittest.TestCase):
                 self.assertNotIn("private scorer detail", json.dumps(result, sort_keys=True))
 
 
+class CommandVersionTest(unittest.TestCase):
+    """Host tool identities come from stdout only."""
+
+    def test_startup_warning_on_stderr_does_not_replace_the_version(self):
+        script = (
+            "import sys; sys.stderr.write('WARNING: failed to clean up stale arg0 temp dirs\\n');"
+            " print('codex-cli 0.169.0')"
+        )
+        self.assertEqual(benchmark_runner.command_version([sys.executable, "-c", script]), "codex-cli 0.169.0")
+
+    def test_failed_probe_and_empty_output_record_no_version(self):
+        self.assertIsNone(benchmark_runner.command_version([sys.executable, "-c", "print('x'); raise SystemExit(3)"]))
+        self.assertIsNone(benchmark_runner.command_version([sys.executable, "-c", "import sys; sys.stderr.write('only stderr')"]))
+
+
 class PromptPolicyTest(unittest.TestCase):
     """Frozen-prompt environment-note opt-in keeps the default batch contract stable."""
 

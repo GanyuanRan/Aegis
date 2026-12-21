@@ -138,7 +138,9 @@ def command_version(argv: list[str]) -> str | None:
             text=True,
             stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
+            # Startup warnings go to stderr (Codex 0.169 prints one before its
+            # version); recording them would replace the frozen tool identity.
+            stderr=subprocess.DEVNULL,
             timeout=10,
             check=False,
         )
