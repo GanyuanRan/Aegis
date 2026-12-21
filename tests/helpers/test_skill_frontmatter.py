@@ -56,46 +56,32 @@ def parse_frontmatter(text):
 
 
 SCALAR_FIELDS = ("name", "description", "compatibility")
-DOUBLE_QUOTED_RE = re.compile(r'^"((?:[^"\\]|\\.)*)"\s*(?:#.*)?$')
+DOUBLE_QUOTED_RE = re.compile(r'^"([^"\\]*)"\s*(?:#.*)?$')
 SINGLE_QUOTED_RE = re.compile(r"^'((?:[^']|'')*)'\s*(?:#.*)?$")
-# YAML 1.2 double-quoted escapes (spec section 5.7).
-YAML_ESCAPES = {
-    "0": "\0", "a": "\a", "b": "\b", "t": "\t", "\t": "\t", "n": "\n", "v": "\v",
-    "f": "\f", "r": "\r", "e": "\x1b", " ": " ", '"': '"', "/": "/", "\\": "\\",
-    "N": "\x85", "_": "\xa0", "L": "\u2028", "P": "\u2029",
-}
-YAML_ESCAPE_RE = re.compile(r"\\(x[0-9A-Fa-f]{2}|u[0-9A-Fa-f]{4}|U[0-9A-Fa-f]{8}|.)")
-
-
-def decode_double_quoted(body):
-    def replace(match):
-        token = match.group(1)
-        if token[0] in "xuU" and len(token) > 1:
-            return chr(int(token[1:], 16))
-        if token in YAML_ESCAPES:
-            return YAML_ESCAPES[token]
-        raise ValueError(f"has an invalid escape \\{token}")
-
-    return YAML_ESCAPE_RE.sub(replace, body)
+CONTROL_CHAR_RE = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
 
 
 def decode_scalar(raw):
     """Decode a single-line YAML scalar, or raise ValueError.
 
-    Shipped skills keep `name`, `description` and `compatibility` on one line,
-    the form every host loader reads the same way. Block scalars (`|`, `>`),
-    continuation lines and unclosed quotes are rejected instead of guessed at,
-    because their decoded length and whitespace depend on YAML folding and
-    chomping rules this standard-library check does not implement.
+    Shipped skills keep `name`, `description` and `compatibility` on one line
+    with plain text, the form every host loader reads the same way. Block
+    scalars (`|`, `>`), continuation lines, unclosed quotes, backslash escapes
+    in double quotes and control characters are rejected instead of decoded,
+    because getting them right needs a full YAML parser.
     """
     if "\n" in raw:
         raise ValueError("must be a single-line value")
     value = raw.strip()
+    if CONTROL_CHAR_RE.search(value):
+        raise ValueError("contains a control character")
     if value[:1] in "|>" and value:
         raise ValueError("block scalars are not supported; use a single-line value")
+    if value[:1] == '"' and "\\" in value:
+        raise ValueError("uses backslash escapes; write the character directly")
     match = DOUBLE_QUOTED_RE.match(value)
     if match:
-        return decode_double_quoted(match.group(1))
+        return match.group(1)
     match = SINGLE_QUOTED_RE.match(value)
     if match:
         return match.group(1).replace("''", "'")
@@ -225,10 +211,12 @@ class CheckerControlTests(unittest.TestCase):
         self.assert_flags("demo", '---\nname: demo\ndescription: "' + "x" * 1025 + '"\n---', "limit 1024")
         self.assert_flags("demo", '---\nname: demo\ndescription: "unclosed\n---', "unclosed")
 
-    def test_yaml_double_quoted_escapes(self):
-        self.assertEqual(decode_scalar(r'"Requires \x41 and \u0042 \e"'), "Requires A and B \x1b")
-        self.assertEqual(self.problems_for("demo", '---\nname: demo\ndescription: x\ncompatibility: "Requires \\x41."\n---'), [])
-        self.assert_flags("demo", '---\nname: demo\ndescription: "bad \\q escape"\n---', "invalid escape")
+    def test_escapes_and_control_characters_are_rejected(self):
+        self.assert_flags("demo", '---\nname: demo\ndescription: x\ncompatibility: "Requires \\x41."\n---', "backslash escapes")
+        for value in ('"has \x01 inside"', "plain \x01 text", "'single \x7f quoted'"):
+            with self.subTest(value=value):
+                self.assert_flags("demo", f"---\nname: demo\ndescription: {value}\n---", "control character")
+        self.assertEqual(self.problems_for("demo", "---\nname: demo\ndescription: plain\ttab and C:\\path\n---"), [])
 
 
 if __name__ == "__main__":
