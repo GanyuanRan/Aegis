@@ -76,8 +76,8 @@ require the temporary worktree to remain.
 ### Keep branch
 
 Retain the branch. Remove a clean task-created temporary worktree by default,
-through Step 6 including its ignored-file check; retain it only for an explicit
-ongoing-checkout need and report why.
+through Step 6 including its ignored-file check; retain it for an explicit
+ongoing-checkout need or when that check requires it, and report why.
 
 ### Discard
 
@@ -111,7 +111,8 @@ For a clean task-owned resource:
    files: inspect its contents or treat it as user-authored. If Aegis work
    records (`docs/aegis/`, plans, checkpoints) or other user-authored files
    appear, list them and ask. Without an answer, retain the worktree and report
-   why;
+   why. After an answer, run the same check again just before removal; if the
+   listing changed, list the new or changed files and ask again;
 3. remove/unregister the worktree first with `git worktree remove <exact-path>`;
 4. read back `git worktree list --porcelain`;
 5. verify the exact path no longer exists;

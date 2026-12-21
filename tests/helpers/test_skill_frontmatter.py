@@ -56,35 +56,34 @@ def parse_frontmatter(text):
     return fields
 
 
-BLOCK_INDICATOR_RE = re.compile(r"^[|>][+-]?$")
+SCALAR_FIELDS = ("name", "description", "compatibility")
+DOUBLE_QUOTED_RE = re.compile(r'^"((?:[^"\\]|\\.)*)"\s*(?:#.*)?$')
+SINGLE_QUOTED_RE = re.compile(r"^'((?:[^']|'')*)'\s*(?:#.*)?$")
 
 
 def decode_scalar(raw):
-    """Decode a flat YAML scalar as a loader would see it.
+    """Decode a single-line YAML scalar, or raise ValueError.
 
-    Handles quoted values with a trailing comment, block scalars (`|`, `>`)
-    whose text sits on the continuation lines, and plain values with a trailing
-    comment. That covers the forms skill frontmatter uses; anything else is
-    returned as written.
+    Shipped skills keep `name`, `description` and `compatibility` on one line,
+    the form every host loader reads the same way. Block scalars (`|`, `>`),
+    continuation lines and unclosed quotes are rejected instead of guessed at,
+    because their decoded length and whitespace depend on YAML folding and
+    chomping rules this standard-library check does not implement.
     """
-    first, *rest = raw.split("\n")
-    first = first.strip()
-    rest = [line.strip() for line in rest]
-    if first[:1] == '"':
-        end = 1
-        while end < len(first) and (first[end] != '"' or first[end - 1] == "\\"):
-            end += 1
-        try:
-            return json.loads(first[: end + 1])
-        except ValueError:
-            return first[1:end]
-    if first[:1] == "'":
-        match = re.match(r"'((?:[^']|'')*)'", first)
-        return match.group(1).replace("''", "'") if match else first[1:]
-    first = re.sub(r"(^|\s)#.*$", "", first).strip()
-    if BLOCK_INDICATOR_RE.match(first):
-        return ("\n" if first[0] == "|" else " ").join(line for line in rest if line).strip()
-    return " ".join([first, *rest]).strip()
+    if "\n" in raw:
+        raise ValueError("must be a single-line value")
+    value = raw.strip()
+    if value[:1] in "|>" and value:
+        raise ValueError("block scalars are not supported; use a single-line value")
+    match = DOUBLE_QUOTED_RE.match(value)
+    if match:
+        return json.loads(f'"{match.group(1)}"')
+    match = SINGLE_QUOTED_RE.match(value)
+    if match:
+        return match.group(1).replace("''", "'")
+    if value[:1] in "\"'":
+        raise ValueError("has an unclosed or malformed quoted value")
+    return re.sub(r"(^|\s)#.*$", "", value).strip()
 
 
 def skill_problems(skill_file):
@@ -105,7 +104,18 @@ def skill_problems(skill_file):
             problems.append(f"field {key!r} is not in the Agent Skills specification or HOST_EXTENSION_FIELDS")
         elif skill_dir not in allowed:
             problems.append(f"host extension field {key!r} is not approved for this skill")
-    name = decode_scalar(fields.get("name", ""))
+    decoded = {}
+    for key in SCALAR_FIELDS:
+        if key not in fields:
+            continue
+        try:
+            decoded[key] = decode_scalar(fields[key])
+        except ValueError as exc:
+            problems.append(f"`{key}` {exc}")
+            decoded[key] = None
+    if None in decoded.values():
+        return problems
+    name = decoded.get("name", "")
     if not name:
         problems.append("missing required `name`")
     else:
@@ -113,12 +123,12 @@ def skill_problems(skill_file):
             problems.append(f"`name` {name!r} must be 1-64 lowercase letters, digits and single hyphens")
         if name != skill_dir:
             problems.append(f"`name` {name!r} does not match directory {skill_dir!r}")
-    description = decode_scalar(fields.get("description", ""))
+    description = decoded.get("description", "")
     if not description.strip():
         problems.append("missing required `description`")
     elif len(description) > 1024:
         problems.append(f"`description` is {len(description)} characters (limit 1024)")
-    if "compatibility" in fields and len(decode_scalar(fields["compatibility"])) > 500:
+    if len(decoded.get("compatibility", "")) > 500:
         problems.append("`compatibility` exceeds 500 characters")
     return problems
 
@@ -171,15 +181,31 @@ class CheckerControlTests(unittest.TestCase):
         self.assert_flags("demo", "---\nname: demo\ndescription: x\nalwaysApply: true\n---", "not approved")
 
     def test_values_that_decode_to_empty_are_rejected(self):
-        for raw in (">", "|", '"" # TODO', "''", "# only a comment"):
+        for raw in ('"" # TODO', "''", "# only a comment"):
             with self.subTest(raw=raw):
                 self.assert_flags("demo", f"---\nname: demo\ndescription: {raw}\n---", "missing required `description`")
 
-    def test_decoded_values_are_validated(self):
-        self.assertEqual(self.problems_for("demo", "---\nname: demo\ndescription: >\n  Use when\n  testing.\n---"), [])
+    def test_multi_line_forms_are_rejected(self):
+        cases = {
+            "folded block": "description: >\n  Use when\n  testing.",
+            "literal block": "description: |-\n  x",
+            "empty block": "description: |",
+            "quoted continuation": 'description: "Use when\n  ' + "x" * 1025 + '"',
+            "single-quoted continuation": "description: 'Use when\n  more'",
+            "plain continuation": "description: Use when\n  more",
+        }
+        for label, line in cases.items():
+            with self.subTest(label=label):
+                problems = self.problems_for("demo", f"---\nname: demo\n{line}\n---")
+                self.assertTrue(any(p.startswith("`description`") for p in problems), problems)
+        self.assert_flags("demo", "---\nname: |\n  demo\ndescription: x\n---", "`name`")
+
+    def test_single_line_values_are_decoded(self):
         self.assertEqual(self.problems_for("demo", '---\nname: "demo" # quoted\ndescription: x # note\n---'), [])
-        self.assert_flags("demo", "---\nname: demo\ndescription: >\n  " + "x" * 1025 + "\n---", "limit 1024")
+        self.assertEqual(self.problems_for("demo", "---\nname: demo\ndescription: 'it''s for testing'\n---"), [])
         self.assert_flags("demo", '---\nname: "Demo"\ndescription: x\n---', "lowercase")
+        self.assert_flags("demo", '---\nname: demo\ndescription: "' + "x" * 1025 + '"\n---', "limit 1024")
+        self.assert_flags("demo", '---\nname: demo\ndescription: "unclosed\n---', "unclosed")
 
 
 if __name__ == "__main__":
