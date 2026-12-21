@@ -12,7 +12,6 @@ Fields outside the specification must be listed in HOST_EXTENSION_FIELDS with
 the host that reads them, so a new field is a reviewed decision rather than an
 accident that strict loaders may reject.
 """
-import json
 from pathlib import Path
 import re
 import tempfile
@@ -59,6 +58,25 @@ def parse_frontmatter(text):
 SCALAR_FIELDS = ("name", "description", "compatibility")
 DOUBLE_QUOTED_RE = re.compile(r'^"((?:[^"\\]|\\.)*)"\s*(?:#.*)?$')
 SINGLE_QUOTED_RE = re.compile(r"^'((?:[^']|'')*)'\s*(?:#.*)?$")
+# YAML 1.2 double-quoted escapes (spec section 5.7).
+YAML_ESCAPES = {
+    "0": "\0", "a": "\a", "b": "\b", "t": "\t", "\t": "\t", "n": "\n", "v": "\v",
+    "f": "\f", "r": "\r", "e": "\x1b", " ": " ", '"': '"', "/": "/", "\\": "\\",
+    "N": "\x85", "_": "\xa0", "L": "\u2028", "P": "\u2029",
+}
+YAML_ESCAPE_RE = re.compile(r"\\(x[0-9A-Fa-f]{2}|u[0-9A-Fa-f]{4}|U[0-9A-Fa-f]{8}|.)")
+
+
+def decode_double_quoted(body):
+    def replace(match):
+        token = match.group(1)
+        if token[0] in "xuU" and len(token) > 1:
+            return chr(int(token[1:], 16))
+        if token in YAML_ESCAPES:
+            return YAML_ESCAPES[token]
+        raise ValueError(f"has an invalid escape \\{token}")
+
+    return YAML_ESCAPE_RE.sub(replace, body)
 
 
 def decode_scalar(raw):
@@ -77,7 +95,7 @@ def decode_scalar(raw):
         raise ValueError("block scalars are not supported; use a single-line value")
     match = DOUBLE_QUOTED_RE.match(value)
     if match:
-        return json.loads(f'"{match.group(1)}"')
+        return decode_double_quoted(match.group(1))
     match = SINGLE_QUOTED_RE.match(value)
     if match:
         return match.group(1).replace("''", "'")
@@ -206,6 +224,11 @@ class CheckerControlTests(unittest.TestCase):
         self.assert_flags("demo", '---\nname: "Demo"\ndescription: x\n---', "lowercase")
         self.assert_flags("demo", '---\nname: demo\ndescription: "' + "x" * 1025 + '"\n---', "limit 1024")
         self.assert_flags("demo", '---\nname: demo\ndescription: "unclosed\n---', "unclosed")
+
+    def test_yaml_double_quoted_escapes(self):
+        self.assertEqual(decode_scalar(r'"Requires \x41 and \u0042 \e"'), "Requires A and B \x1b")
+        self.assertEqual(self.problems_for("demo", '---\nname: demo\ndescription: x\ncompatibility: "Requires \\x41."\n---'), [])
+        self.assert_flags("demo", '---\nname: demo\ndescription: "bad \\q escape"\n---', "invalid escape")
 
 
 if __name__ == "__main__":

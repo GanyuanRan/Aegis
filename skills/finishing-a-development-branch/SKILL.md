@@ -107,12 +107,14 @@ For a clean task-owned resource:
 2. check ignored files: `git worktree remove` deletes them without warning. Run
    `git -C <exact-path> status --porcelain --ignored --untracked-files=all`,
    which lists each file instead of a collapsed directory such as `scratch/`.
-   An entry that still ends in `/` (for example a nested repository) hides its
-   files: inspect its contents or treat it as user-authored. If Aegis work
-   records (`docs/aegis/`, plans, checkpoints) or other user-authored files
-   appear, list them and ask. Without an answer, retain the worktree and report
-   why. After an answer, run the same check again just before removal; if the
-   listing changed, list the new or changed files and ask again;
+   A directory entry (ending in `/`, or `/"` when Git quotes the path), for
+   example a nested repository, hides its files: inspect its contents or treat
+   it as user-authored. If Aegis work records (`docs/aegis/`, plans,
+   checkpoints) or other user-authored files appear, list them and ask.
+   Remove the worktree only after explicit approval to delete them; if the user
+   declines or does not answer, retain it and report why. After approval, run
+   the check again and re-inspect directory entries just before removal; if
+   anything changed, list it and ask again;
 3. remove/unregister the worktree first with `git worktree remove <exact-path>`;
 4. read back `git worktree list --porcelain`;
 5. verify the exact path no longer exists;
