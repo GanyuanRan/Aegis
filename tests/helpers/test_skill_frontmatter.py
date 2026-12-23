@@ -87,7 +87,12 @@ def decode_scalar(raw):
         return match.group(1).replace("''", "'")
     if value[:1] in "\"'":
         raise ValueError("has an unclosed or malformed quoted value")
-    return re.sub(r"(^|\s)#.*$", "", value).strip()
+    value = re.sub(r"(^|\s)#.*$", "", value).strip()
+    if re.search(r":(\s|$)", value):
+        raise ValueError("is a plain value containing `: ` or ending in `:`; quote it")
+    if "\t" in value:
+        raise ValueError("is a plain value containing a tab; use spaces or quote it")
+    return value
 
 
 def skill_problems(skill_file):
@@ -216,7 +221,20 @@ class CheckerControlTests(unittest.TestCase):
         for value in ('"has \x01 inside"', "plain \x01 text", "'single \x7f quoted'"):
             with self.subTest(value=value):
                 self.assert_flags("demo", f"---\nname: demo\ndescription: {value}\n---", "control character")
-        self.assertEqual(self.problems_for("demo", "---\nname: demo\ndescription: plain\ttab and C:\\path\n---"), [])
+        self.assertEqual(self.problems_for("demo", "---\nname: demo\ndescription: plain C:\\path\n---"), [])
+        self.assertEqual(self.problems_for("demo", "---\nname: demo\ndescription: 'quoted\ttab'\n---"), [])
+
+    def test_plain_values_yaml_rejects_are_rejected(self):
+        # PyYAML rejects these plain scalars ("mapping values are not allowed
+        # here", "found character '\t' that cannot start any token").
+        self.assert_flags("demo", "---\nname: demo\ndescription: plain\ttab\n---", "`description` is a plain value containing a tab")
+        for value in ("Requires: git", "Requires:\tgit", "ends with:"):
+            with self.subTest(value=value):
+                self.assert_flags("demo", f"---\nname: demo\ndescription: x\ncompatibility: {value}\n---",
+                                  "`compatibility` is a plain value")
+        for value in ('"Requires: git"', "'Requires: git'", "see https://example.com/a:b", "time 10:30"):
+            with self.subTest(value=value):
+                self.assertEqual(self.problems_for("demo", f"---\nname: demo\ndescription: x\ncompatibility: {value}\n---"), [])
 
 
 if __name__ == "__main__":

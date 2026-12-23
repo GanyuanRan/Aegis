@@ -104,10 +104,13 @@ For a clean task-owned resource:
 
 1. move to another safe registered checkout; never remove the current working directory;
 2. check ignored files: `git worktree remove` deletes them without warning. Run
-   `git -C <exact-path> status --porcelain --ignored --untracked-files=all`,
-   which lists each file instead of a collapsed directory such as `scratch/`;
-   if Aegis work records (`docs/aegis/`, plans, checkpoints) or other
-   user-authored files appear, list them and ask. Remove the worktree only if
+   `git -C <exact-path> -c core.quotePath=false status --porcelain --ignored --untracked-files=all -- . ':(exclude,glob)**/node_modules/**'`,
+   which lists each file instead of a collapsed directory such as `scratch/`
+   and keeps dependency files out of the listing (exclude other dependency
+   directories such as `.venv/` the same way). An entry ending in `/` (or `/"`
+   when Git quotes the path), such as a nested repository, hides its files:
+   treat it as user-authored. If Aegis work records (`docs/aegis/`, plans,
+   checkpoints) or other user-authored files appear, list them and ask. Remove the worktree only if
    the user explicitly agrees to delete them; without an answer, or if they
    decline, retain the worktree and report why;
 3. remove/unregister the worktree first with `git worktree remove <exact-path>`;

@@ -62,24 +62,24 @@ else
     exit 1
 fi
 
-# Test 4b: OpenCode's legacy plugin loader treats every export as a plugin and
-# throws on any export that is not a function, which registers nothing. Keep
-# every export callable.
-echo "Test 4b: Checking every plugin export is a function..."
+# Test 4b: OpenCode's legacy plugin loader calls every export as a plugin with
+# the plugin input: a non-function export stops registration, and a helper
+# function throws or returns no hooks object. Export only the plugin.
+echo "Test 4b: Checking the plugin module exports only AegisPlugin..."
 if node --input-type=module <<'EOF'
 import { pathToFileURL } from 'url';
 
 const module = await import(pathToFileURL(process.env.AEGIS_PLUGIN_FILE).href);
-const bad = Object.entries(module).filter(([, value]) => typeof value !== 'function').map(([name]) => name);
-if (bad.length) {
-    console.error(`  non-function exports: ${bad.join(', ')}`);
+const names = Object.keys(module);
+if (names.length !== 1 || names[0] !== 'AegisPlugin' || typeof module.AegisPlugin !== 'function') {
+    console.error(`  exports: ${names.join(', ')}`);
     process.exit(1);
 }
 EOF
 then
-    echo "  [PASS] Every plugin export is a function"
+    echo "  [PASS] The plugin module exports only AegisPlugin"
 else
-    echo "  [FAIL] Plugin exports a non-function value (OpenCode would not register the plugin)"
+    echo "  [FAIL] Plugin module exports something besides AegisPlugin (OpenCode would call it as a plugin)"
     exit 1
 fi
 
@@ -319,6 +319,47 @@ if [ $? -ne 0 ]; then
     exit 1
 fi
 
+# Test 10c: the hot path is read at startup, so a cache reset that removes the
+# skills before the first request changes neither presence nor bytes.
+echo "Test 10c: Checking bootstrap survives skills disappearing after startup..."
+cat > "$aegis_config_file" <<EOF
+activation_mode = "auto"
+method_pack_root = "$canonical_root"
+EOF
+
+node --input-type=module <<'EOF'
+import fs from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const pluginPath = process.env.AEGIS_PLUGIN_FILE;
+const skill = path.join(process.env.TEST_HOME, 'canonical-aegis', 'skills', 'using-aegis');
+const moved = `${skill}.moved`;
+const { AegisPlugin } = await import(pathToFileURL(pluginPath).href);
+const hooks = await AegisPlugin({ client: {}, directory: path.dirname(pluginPath) });
+const inject = async (sessionID) => {
+    const request = { messages: [{ info: { id: `m-${sessionID}`, sessionID, role: 'user' }, parts: [{ id: 'p1', type: 'text', text: 'hello' }] }] };
+    await hooks['experimental.chat.messages.transform']({}, request);
+    return request.messages[0].parts[0].text;
+};
+fs.renameSync(skill, moved);
+try {
+    const first = await inject('gone-s1');
+    fs.renameSync(moved, skill);
+    const later = await inject('gone-s1');
+    if (!first.includes('CANONICAL_ROOT_MARKER_24680') || first !== later) {
+        console.error('  [FAIL] bootstrap missing or changed after the skills disappeared');
+        process.exit(1);
+    }
+    console.log('  [PASS] Bootstrap read at startup stays present and identical');
+} finally {
+    if (fs.existsSync(moved)) fs.renameSync(moved, skill);
+}
+EOF
+if [ $? -ne 0 ]; then
+    exit 1
+fi
+
 # Restore the previous config for later tests
 if [ -n "$saved_config" ]; then
     printf '%s\n' "$saved_config" > "$aegis_config_file"
@@ -335,6 +376,7 @@ import fs from 'fs';
 
 const pluginPath = process.env.AEGIS_PLUGIN_FILE;
 const module = await import(pathToFileURL(pluginPath).href);
+const update = module.AegisPlugin.updateCheck;
 
 const check = (name, condition) => {
     if (!condition) {
@@ -353,10 +395,10 @@ fs.writeFileSync(path.join(fakePackageRoot, 'package.json'), JSON.stringify({ na
 const configDir = path.join(testHome, '.config/opencode');
 
 // Non-cache install (the repo checkout / test fixture) is never touched.
-const repoInstall = module.resolveCacheInstall(path.dirname(pluginPath));
+const repoInstall = update.resolveCacheInstall(path.dirname(pluginPath));
 check('non-cache install resolves to null', repoInstall === null);
 
-const cacheInstall = module.resolveCacheInstall(fakePluginDir);
+const cacheInstall = update.resolveCacheInstall(fakePluginDir);
 check(
     'cache install resolves package root and cache key dir',
     cacheInstall !== null && cacheInstall.packageRoot === fakePackageRoot && cacheInstall.cacheKeyDir === fakeCacheRoot
@@ -368,16 +410,16 @@ const statePath = path.join(configDir, '.aegis-plugin-state.json');
 fs.rmSync(statePath, { force: true });
 
 // First check anchors the remote HEAD and deletes nothing.
-let result = await module.performUpdateCheck({ pluginDir: fakePluginDir, configDir, execGitHead: fakeExecGitHead, logger: { error: () => {} } });
+let result = await update.performUpdateCheck({ pluginDir: fakePluginDir, configDir, execGitHead: fakeExecGitHead, logger: { error: () => {} } });
 check('first check anchors without deleting', result.status === 'anchored' && fs.existsSync(fakeCacheRoot));
 
 // Same HEAD: no-op.
-result = await module.performUpdateCheck({ pluginDir: fakePluginDir, configDir, execGitHead: fakeExecGitHead, logger: { error: () => {} } });
+result = await update.performUpdateCheck({ pluginDir: fakePluginDir, configDir, execGitHead: fakeExecGitHead, logger: { error: () => {} } });
 check('same remote HEAD is current', result.status === 'current' && fs.existsSync(fakeCacheRoot));
 
 // Remote moved: cache entry is reset and reminder is set.
 headValue = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
-result = await module.performUpdateCheck({ pluginDir: fakePluginDir, configDir, execGitHead: fakeExecGitHead, logger: { error: () => {} } });
+result = await update.performUpdateCheck({ pluginDir: fakePluginDir, configDir, execGitHead: fakeExecGitHead, logger: { error: () => {} } });
 check('remote move resets the cache entry', result.status === 'cache-reset' && !fs.existsSync(fakeCacheRoot));
 const state = JSON.parse(fs.readFileSync(statePath, 'utf8'));
 check('cache reset records updatePending', state.updatePending === true);
@@ -386,22 +428,22 @@ check('cache reset records updatePending', state.updatePending === true);
 fs.mkdirSync(fakePackageRoot, { recursive: true });
 fs.writeFileSync(path.join(fakePackageRoot, 'package.json'), JSON.stringify({ name: 'aegis', version: '1.0.0' }, null, 2));
 const failingGit = async () => { throw new Error('git not found'); };
-result = await module.performUpdateCheck({ pluginDir: fakePluginDir, configDir, execGitHead: failingGit, logger: { error: () => {} } });
+result = await update.performUpdateCheck({ pluginDir: fakePluginDir, configDir, execGitHead: failingGit, logger: { error: () => {} } });
 check('git failure skips silently without deleting', result.status === 'check-failed' && fs.existsSync(fakeCacheRoot));
 
 // After restart with a new cached version, the pending reminder is cleared.
 const state2 = { installedVersion: '1.0.0', updatePending: true, lastRemoteHead: 'bbb' };
 fs.writeFileSync(statePath, JSON.stringify(state2, null, 2));
 fs.writeFileSync(path.join(fakePackageRoot, 'package.json'), JSON.stringify({ name: 'aegis', version: '2.0.0' }, null, 2));
-module.reconcilePendingUpdate(configDir, fakePackageRoot);
-check('restart with new version clears updatePending', module.readUpdateState(configDir).updatePending === undefined);
+update.reconcilePendingUpdate(configDir, fakePackageRoot);
+check('restart with new version clears updatePending', update.readUpdateState(configDir).updatePending === undefined);
 
 // Same version still pending: reminder stays.
 const state3 = { installedVersion: '1.0.0', updatePending: true, lastRemoteHead: 'bbb' };
 fs.writeFileSync(statePath, JSON.stringify(state3, null, 2));
 fs.writeFileSync(path.join(fakePackageRoot, 'package.json'), JSON.stringify({ name: 'aegis', version: '1.0.0' }, null, 2));
-module.reconcilePendingUpdate(configDir, fakePackageRoot);
-check('same version keeps updatePending', module.readUpdateState(configDir).updatePending === true);
+update.reconcilePendingUpdate(configDir, fakePackageRoot);
+check('same version keeps updatePending', update.readUpdateState(configDir).updatePending === true);
 EOF
 if [ $? -ne 0 ]; then
     exit 1
