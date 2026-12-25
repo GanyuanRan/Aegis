@@ -335,7 +335,7 @@ const UPDATE_STATE_FILE = '.aegis-plugin-state.json';
 const UPDATE_REMINDER_TEXT =
   '**Aegis update:** a newer Aegis release was detected and the OpenCode plugin cache was reset. Restart OpenCode to load the updated plugin.';
 
-export const resolveCacheInstall = (pluginDir) => {
+const resolveCacheInstall = (pluginDir) => {
   // Bun caches git plugins as nested directories under
   // ~/.cache/opencode/packages/<git-url-parts...>/node_modules/aegis
   const packageRoot = path.resolve(pluginDir, '..', '..');
@@ -370,7 +370,7 @@ export const resolveCacheInstall = (pluginDir) => {
   return null;
 };
 
-export const readUpdateState = (configDir) => {
+const readUpdateState = (configDir) => {
   try {
     return JSON.parse(fs.readFileSync(path.join(configDir, UPDATE_STATE_FILE), 'utf8')) || {};
   } catch {
@@ -405,8 +405,9 @@ const defaultExecGitHead = async (remote, timeoutMs = 3000) => {
 };
 
 // Startup self-check. Never blocks startup: any failure is a silent skip.
-// Exported so tests can inject a fake execGitHead and a fake plugin location.
-export const performUpdateCheck = async ({
+// Tests inject a fake execGitHead and a fake plugin location through
+// AegisPlugin.updateCheck.
+const performUpdateCheck = async ({
   pluginDir,
   configDir,
   execGitHead = defaultExecGitHead,
@@ -460,7 +461,7 @@ export const performUpdateCheck = async ({
 
 // After a cache reset, the next launch runs the freshly installed plugin. Clear
 // the pending reminder once the cached version actually changed.
-export const reconcilePendingUpdate = (configDir, packageRoot) => {
+const reconcilePendingUpdate = (configDir, packageRoot) => {
   try {
     const state = readUpdateState(configDir);
     if (!state.updatePending) return;
@@ -498,6 +499,61 @@ const getSessionState = (state, sessionID) => {
   return entry;
 };
 
+const OPENCODE_TOOL_MAPPING = `**Tool Mapping for OpenCode:**
+When skills reference tools you don't have, substitute OpenCode equivalents:
+- \`TodoWrite\` → \`todowrite\` when your tool list has it (OpenCode 2 may need \`experimental.todo\`); otherwise keep the checklist in your replies
+- \`Task\` tool with subagents → Use OpenCode's subagent system (@mention)
+- \`Skill\` tool → OpenCode's native \`skill\` tool
+- \`Read\`, \`Write\`, \`Edit\`, \`Bash\` → Your native tools; when \`apply_patch\` is not in your tool list, edit files with \`edit\` or \`write\`
+
+Use OpenCode's native \`skill\` tool to list and load skills.`;
+
+// The using-aegis hot path without frontmatter, or null when it is not
+// installed.
+const readUsingAegis = (skillsDir) => {
+  try {
+    return extractAndStripFrontmatter(fs.readFileSync(path.join(skillsDir, 'using-aegis', 'SKILL.md'), 'utf8')).content;
+  } catch {
+    return null;
+  }
+};
+
+// Compact bootstrap: the using-aegis hot path plus routing contract and tool
+// mapping. Returns null when the using-aegis skill is not installed.
+const buildBootstrapContent = ({ content, configDir, homeDir }) => {
+  if (!content) return null;
+
+  return `${BOOTSTRAP_HEAD}
+${pendingUpdateReminder(configDir)}
+
+Aegis TDD mode: ${tddMode(homeDir)}. off is the default and disables automatic TDD while verification-before-completion still applies; auto routes strict TDD only when risk warrants.
+
+**ROUTING CONTRACT (this turn):** Before your first non-readonly tool call you MUST either (1) call the \`skill\` tool and load the relevant Aegis skill for this task, or (2) explicitly declare \`Route: fast-path\` with a one-line reason. There is no silent pass: doing neither triggers a visible routing-guard marker on your first non-readonly tool call. The compact using-aegis hot path is already loaded below, so do not load it again; load the task-specific skill a rule below matches, or declare fast-path.
+
+${content}
+
+${OPENCODE_TOOL_MAPPING}
+</EXTREMELY_IMPORTANT>`;
+};
+
+// Return the bootstrap already used for this session, building it on first
+// use. Keeping the bytes fixed for a session keeps the conversation prefix, and
+// with it the provider prompt cache, stable across requests. Entries are never
+// evicted, because rebuilding an older session's text could change its bytes;
+// sessions share one copy of each distinct text, so an entry costs only its key.
+// A null bootstrap (no using-aegis skill) is not cached.
+const sessionBootstrap = (cache, message, build) => {
+  const key = message.info.sessionID || message.info.id || 'default';
+  if (cache.has(key)) return cache.get(key);
+  const text = build();
+  if (!text) return text;
+  cache.texts = cache.texts || new Map();
+  if (!cache.texts.has(text)) cache.texts.set(text, text);
+  const shared = cache.texts.get(text);
+  cache.set(key, shared);
+  return shared;
+};
+
 const buildRoutingGuardText = () => `\n[${ROUTING_GUARD_MARKER}] No routing decision was recorded before this session's first non-readonly tool call. If this task is non-trivial, call the \`skill\` tool now and load the matching Aegis skill (for example brainstorming, systematic-debugging, writing-plans, or verification-before-completion); otherwise explicitly declare \`Route: fast-path\` with a reason. Advisory only; execution continues.\n`;
 
 export const AegisPlugin = async ({ client, directory }) => {
@@ -508,6 +564,12 @@ export const AegisPlugin = async ({ client, directory }) => {
   const globalSkillsDir = path.join(configDir, 'skills');
 
   const sessionState = new Map();
+  // Bootstrap text frozen per session. The transform runs on every request and
+  // the bootstrap sits at the start of the first user message, so any change in
+  // its bytes mid-session (for example the update self-check setting
+  // updatePending) would invalidate the provider prompt cache for the whole
+  // conversation. Sessions started later pick up the current state.
+  const sessionBootstraps = new Map();
 
   // Keep Aegis skills inside an OpenCode-native discovery path.
   // The host currently documents ~/.config/opencode/skills as a supported
@@ -516,6 +578,12 @@ export const AegisPlugin = async ({ client, directory }) => {
   // Aegis body and generate this OpenCode view from that source instead of from
   // a second host-local checkout.
   ensureSkillMirror(aegisSkillsDir, globalSkillsDir, bundledSkillsDir);
+
+  // Read the hot path now: when the self-check below resets the cache entry,
+  // the bundled skills are gone until OpenCode re-installs the package, so a
+  // bootstrap built later would be missing for some requests and present for
+  // others.
+  const usingAegis = readUsingAegis(aegisSkillsDir);
 
   // Update self-check (fire-and-forget, never blocks startup): when the plugin
   // runs from OpenCode's Bun cache and the remote HEAD moved, reset the cache
@@ -532,37 +600,6 @@ export const AegisPlugin = async ({ client, directory }) => {
     .catch(() => {
       // The self-check must never interfere with plugin startup.
     });
-
-  // Helper to generate compact bootstrap content
-  const getBootstrapContent = () => {
-    // Try to load using-aegis skill
-    const skillPath = path.join(aegisSkillsDir, 'using-aegis', 'SKILL.md');
-    if (!fs.existsSync(skillPath)) return null;
-
-    const fullContent = fs.readFileSync(skillPath, 'utf8');
-    const { content } = extractAndStripFrontmatter(fullContent);
-
-    const toolMapping = `**Tool Mapping for OpenCode:**
-When skills reference tools you don't have, substitute OpenCode equivalents:
-- \`TodoWrite\` → \`todowrite\`
-- \`Task\` tool with subagents → Use OpenCode's subagent system (@mention)
-- \`Skill\` tool → OpenCode's native \`skill\` tool
-- \`Read\`, \`Write\`, \`Edit\`, \`Bash\` → Your native tools
-
-Use OpenCode's native \`skill\` tool to list and load skills.`;
-
-    return `${BOOTSTRAP_HEAD}
-${pendingUpdateReminder(configDir)}
-
-Aegis TDD mode: ${tddMode(homeDir)}. off is the default and disables automatic TDD while verification-before-completion still applies; auto routes strict TDD only when risk warrants.
-
-**ROUTING CONTRACT (this turn):** Before your first non-readonly tool call you MUST either (1) call the \`skill\` tool and load the relevant Aegis skill for this task, or (2) explicitly declare \`Route: fast-path\` with a one-line reason. There is no silent pass: doing neither triggers a visible routing-guard marker on your first non-readonly tool call. The compact using-aegis hot path is already loaded below, so do not load it again; load the task-specific skill a rule below matches, or declare fast-path.
-
-${content}
-
-${toolMapping}
-</EXTREMELY_IMPORTANT>`;
-  };
 
   return {
     // Inject skills path into live config so OpenCode discovers Aegis skills
@@ -583,12 +620,13 @@ ${toolMapping}
     //   2. Multiple system messages breaking Qwen and other models (#894)
     'experimental.chat.messages.transform': async (_input, output) => {
       if (activationMode(homeDir) === 'explicit') return;
-      const bootstrap = getBootstrapContent();
-      if (!bootstrap || !output.messages.length) return;
       const firstUser = output.messages.find(m => m.info.role === 'user');
       if (!firstUser || !firstUser.parts.length) return;
       // Only inject once: look for our own bootstrap part, not a keyword.
       if (firstUser.parts.some(p => p.type === 'text' && typeof p.text === 'string' && p.text.startsWith(BOOTSTRAP_HEAD))) return;
+      const bootstrap = sessionBootstrap(sessionBootstraps, firstUser, () =>
+        buildBootstrapContent({ content: usingAegis, configDir, homeDir }));
+      if (!bootstrap) return;
       const ref = firstUser.parts[0];
       firstUser.parts.unshift({ ...ref, type: 'text', text: bootstrap });
     },
@@ -616,3 +654,8 @@ ${toolMapping}
     }
   };
 };
+
+// Test access to the update self-check. A property rather than module
+// exports: OpenCode's legacy loader calls every exported function as a plugin
+// with the plugin input, and these helpers throw or return no hooks object.
+AegisPlugin.updateCheck = { resolveCacheInstall, readUpdateState, performUpdateCheck, reconcilePendingUpdate };

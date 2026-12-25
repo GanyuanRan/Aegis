@@ -868,6 +868,20 @@ class CommandBoundaryTest(unittest.TestCase):
             prompt_input_summary(second, "absent", [])["nonSkillInputHash"],
         )
 
+        # Codex 0.169: arg0-linux grant directory and per-item creation times.
+        linux_first = copy.deepcopy(first)
+        linux_first[0]["content"][0]["text"] = linux_first[0]["content"][0]["text"].replace("/arg0/", "/arg0-linux/")
+        linux_first[0]["internal_chat_message_metadata_passthrough"] = {"turn_id": "t", "create_time": 1.5}
+        linux_second = copy.deepcopy(linux_first)
+        linux_second[0]["content"][0]["text"] = linux_second[0]["content"][0]["text"].replace("First123", "Other789")
+        linux_second[0]["internal_chat_message_metadata_passthrough"]["create_time"] = 2.5
+        linux_hash = prompt_input_summary(linux_first, "absent", [])["nonSkillInputHash"]
+        self.assertEqual(linux_hash, prompt_input_summary(linux_second, "absent", [])["nonSkillInputHash"])
+        self.assertNotEqual(linux_hash, prompt_input_summary(first, "absent", [])["nonSkillInputHash"])
+        turn_drift = copy.deepcopy(linux_first)
+        turn_drift[0]["internal_chat_message_metadata_passthrough"]["turn_id"] = "other"
+        self.assertNotEqual(linux_hash, prompt_input_summary(turn_drift, "absent", [])["nonSkillInputHash"])
+
         for label, mutate in (
             ("role", lambda value: value[0].update(role="user")),
             ("type", lambda value: value[0].update(type="different")),
@@ -907,6 +921,30 @@ class CommandBoundaryTest(unittest.TestCase):
         self.assertEqual(discovery_form["methodPackMarkerCount"], 1)
         self.assertEqual(both_forms["methodPackMarkerCount"], 2)
         self.assertEqual(baseline_form["methodPackMarkerCount"], 0)
+
+    def test_method_pack_marker_accepts_codex_0169_skill_roots_table(self):
+        def summary_for(text):
+            data = [{"type": "message", "role": "developer", "content": [{"type": "input_text", "text": text}]}]
+            return prompt_input_summary(data, "absent", [])
+
+        roots = (
+            "### Skill roots\n"
+            "- `r0` = `/home/benchmark/.agents/skills`\n"
+            "- `r1` = `/home/benchmark/.codex/skills/.system`\n"
+        )
+        aegis_form = summary_for(
+            roots + "- aegis:goal-framing: x (file: r0/aegis/goal-framing/SKILL.md)\n"
+            "- aegis:using-aegis: y (file: r0/aegis/using-aegis/SKILL.md)\n"
+        )
+        self.assertEqual(aegis_form["methodPackMarkerCount"], 2)
+        baseline_form = summary_for(roots + "- imagegen: z (file: r1/imagegen/SKILL.md)\n")
+        self.assertEqual(baseline_form["methodPackMarkerCount"], 0)
+        other_root_form = summary_for(roots + "- x (file: r1/aegis/goal-framing/SKILL.md)\n")
+        self.assertEqual(other_root_form["methodPackMarkerCount"], 0)
+        no_table_form = summary_for("- x (file: r0/aegis/goal-framing/SKILL.md)\n")
+        self.assertEqual(no_table_form["methodPackMarkerCount"], 0)
+        prefixed_alias_form = summary_for(roots + "- x (file: tmp/r0/aegis/goal-framing/SKILL.md)\n")
+        self.assertEqual(prefixed_alias_form["methodPackMarkerCount"], 0)
 
     def test_command_validation_rejects_no_proxy_and_unexpected_proxy_keys(self):
         layout = prepare_provider_preflight_layout(self.scratch / "validate-layout", self.auth)

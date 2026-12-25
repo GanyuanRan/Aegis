@@ -937,6 +937,10 @@ def without_skill_instructions(data: list[dict[str, Any]]) -> list[dict[str, Any
     stripped = copy.deepcopy(data)
     for item in stripped:
         item.pop("id", None)
+        # Codex 0.169 stamps each prompt item with a per-invocation creation time.
+        metadata = item.get("internal_chat_message_metadata_passthrough")
+        if isinstance(metadata, dict):
+            metadata.pop("create_time", None)
         content = item.get("content")
         if not isinstance(content, list):
             continue
@@ -952,12 +956,34 @@ def without_skill_instructions(data: list[dict[str, Any]]) -> list[dict[str, Any
         for block in item["content"]:
             if not isinstance(block, dict) or not isinstance(block.get("text"), str):
                 continue
+            # Codex 0.169 places the grant under arg0-linux/ instead of arg0/.
             block["text"] = re.sub(
-                r"(?<=<path>)/home/benchmark/\.codex/tmp/arg0/codex-arg0[A-Za-z0-9]+(?=</path>)",
-                "/home/benchmark/.codex/tmp/arg0/codex-arg0<VOLATILE>",
+                r"(?<=<path>)(/home/benchmark/\.codex/tmp/arg0(?:-linux)?/codex-arg0)[A-Za-z0-9]+(?=</path>)",
+                r"\1<VOLATILE>",
                 block["text"],
             )
     return stripped
+
+
+SKILL_ROOT_ROW = re.compile(r"`(r[0-9]+)` = `([^`]+)`")
+
+
+def method_pack_marker_count(text: str) -> int:
+    """Count prompt-input references to the Aegis distribution snapshot.
+
+    Codex <= 0.146 resolves the skill-projection symlink and prints the
+    snapshot path; Codex 0.147-0.168 prints the discovery path itself. Codex
+    0.169 prints a skill roots table (`` `r0` = `/home/benchmark/.agents/skills` ``)
+    and short skill paths such as ``r0/aegis/<skill>/SKILL.md``. All spellings
+    derive from frozen layout constants, so any of them proves the snapshot
+    reached the prompt input.
+    """
+    count = text.count(f"{VIRTUAL_SNAPSHOT}/skills") + text.count(f"{VIRTUAL_HOME}/.agents/skills/aegis")
+    discovery_root = str(VIRTUAL_HOME / ".agents/skills")
+    for alias, root in SKILL_ROOT_ROW.findall(text):
+        if root.rstrip("/") == discovery_root:
+            count += len(re.findall(rf"(?<![A-Za-z0-9_/]){alias}/aegis/", text))
+    return count
 
 
 def prompt_input_summary(data: Any, prompt: str, expected_skill_ids: list[str]) -> dict[str, Any]:
@@ -972,14 +998,7 @@ def prompt_input_summary(data: Any, prompt: str, expected_skill_ids: list[str]) 
         "roleCounts": dict(sorted(roles.items())),
         "textBytes": len(text.encode()),
         "promptOccurrences": text.count(prompt),
-        # Codex <= 0.146 resolves the skill-projection symlink and prints the
-        # snapshot path; Codex >= 0.147 prints the discovery path itself. Both
-        # spellings are frozen layout constants, so either one is proof that
-        # the distribution snapshot reached the prompt input.
-        "methodPackMarkerCount": (
-            text.count(f"{VIRTUAL_SNAPSHOT}/skills")
-            + text.count(f"{VIRTUAL_HOME}/.agents/skills/aegis")
-        ),
+        "methodPackMarkerCount": method_pack_marker_count(text),
         "evaluatedSkillMatchCount": len(matched_skills),
         "evaluatedSkillMatches": matched_skills,
     }

@@ -81,8 +81,9 @@ output=$(opencode_run_capture "You must call the skill tool with the skill name 
     echo "  [WARN] OpenCode returned non-zero exit code: $exit_code"
 }
 
-# Check for expected content from brainstorming skill
-if echo "$output" | grep -qi "Brainstorming Ideas Into Designs\|current project context and authority boundary\|fully formed designs and specs"; then
+# Check for expected content from the brainstorming skill: OpenCode's skill
+# tool header, or the skill's own routing line.
+if echo "$output" | grep -qi "Skill: brainstorming\|Choose the route before reading references"; then
     echo "  [PASS] skill loading returned brainstorming content"
 else
     echo "  [FAIL] skill loading did not return brainstorming content"

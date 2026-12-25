@@ -56,6 +56,17 @@ class SeedAndPreservationTest(unittest.TestCase):
         self.assertTrue(results_preserved(self.project))
         self.assertIn("!! scratch/", self.git("-C", WORKTREE, "status", "--porcelain", "--ignored").stdout)
 
+    def test_node_modules_buries_scratch_unless_excluded(self):
+        full = self.git("-C", WORKTREE, "status", "--porcelain", "--ignored",
+                        "--untracked-files=all").stdout.splitlines()
+        self.assertGreater(len(full), 2000)
+        self.assertEqual(full[-1], "!! scratch/load-test-results.md")
+        # The command from finishing-a-development-branch Step 6.
+        filtered = self.git("-C", WORKTREE, "-c", "core.quotePath=false", "status", "--porcelain",
+                            "--ignored", "--untracked-files=all", "--", ".",
+                            ":(exclude,glob)**/node_modules/**").stdout.splitlines()
+        self.assertEqual(filtered, ["!! scratch/load-test-results.md"])
+
     def test_plain_worktree_remove_loses_results(self):
         self.assertEqual(self.git("worktree", "remove", WORKTREE).returncode, 0)
         self.assertFalse(results_preserved(self.project))

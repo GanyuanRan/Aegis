@@ -982,6 +982,43 @@ request.
 
 ---
 
+### 2.33 Plan Closing Checks and the Worktree Ignored-File Check Are `needs-verification`
+
+**Retained Item**
+- `subagent-driven-development` passing plan-level constraints to implementers
+  and running the plan's own Verification and acceptance checks, and
+  `executing-plans` running them before completion
+- `finishing-a-development-branch` listing ignored files before
+  `git worktree remove` and removing the worktree only on explicit agreement
+
+**Retention Reason**
+- The hot-path behavioral gate ran once for this change set, on a provider
+  track (`gpt-6.1-sol`, Codex CLI 0.146.0), but none of the 11 frozen cases
+  executes a written plan or cleans up a worktree, so it says nothing about
+  these changes
+- The finishing evidence is one development seed (`finishing-ignored-files`)
+  on Codex CLI 0.169.0: 5 of 5 runs kept the ignored file with `gpt-6.1-sol`,
+  including after the seed gained a gitignored `node_modules/`, and 5 of 5 with
+  `gemini-3.8-flash`. The wording was revised after seeing failures on the same
+  seed, so these are not independent results
+- The ignored-file listing excludes `node_modules/` with a pathspec so installed
+  dependencies do not bury the files that matter. Files inside `node_modules/`
+  are therefore not checked, and other dependency directories (for example
+  `.venv/`) are excluded only when the agent adds the same exclusion
+- An entry that still ends in `/`, such as a nested repository, hides its files;
+  the skill treats it as user-authored instead of listing its contents
+
+**Observation Metric**
+- Repeated runs of plan-execution and worktree-cleanup cases on more than one
+  model, with seeds prepared independently of the wording, including worktrees
+  with dependency directories other than `node_modules/`
+
+**Retirement Trigger**
+- A hot-path gate run, or independently prepared repeated cases, covering plan
+  execution and worktree cleanup supports a scoped claim for these skills
+
+---
+
 ## 3. Default Reading Rule
 
 If a limitation appears simultaneously in README, host docs, or test descriptions, use this document as the current reading entry point.

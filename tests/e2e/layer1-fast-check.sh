@@ -151,6 +151,7 @@ run_check "context budget guardrails" bash "$SCRIPT_DIR/context-budget-check.sh"
 run_check "activation mode guardrails" bash "$SCRIPT_DIR/activation-mode-check.sh"
 run_check "TDD policy guardrails" bash "$SCRIPT_DIR/tdd-policy-check.sh"
 run_check "skill instruction surface budget" bash tests/skill-size/test-skill-size.sh
+run_check "skill frontmatter (Agent Skills specification)" "${PYTHON_CMD[@]}" tests/helpers/test_skill_frontmatter.py
 run_check "hook launcher bash resolution" bash "$SCRIPT_DIR/hook-launcher-resolution-check.sh"
 run_check "SessionStart hook under a broken PATH" bash "$SCRIPT_DIR/session-start-hook-check.sh"
 
