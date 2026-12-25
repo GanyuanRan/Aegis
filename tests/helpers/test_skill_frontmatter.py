@@ -77,7 +77,9 @@ def decode_scalar(raw):
         raise ValueError("contains a control character")
     if value[:1] in "|>" and value:
         raise ValueError("block scalars are not supported; use a single-line value")
-    if value[:1] == '"' and "\\" in value:
+    # Only the quoted body: a trailing comment may contain a backslash. A body
+    # cut short by `\"` still ends in the backslash.
+    if value[:1] == '"' and "\\" in value[1:].split('"', 1)[0]:
         raise ValueError("uses backslash escapes; write the character directly")
     match = DOUBLE_QUOTED_RE.match(value)
     if match:
@@ -218,6 +220,8 @@ class CheckerControlTests(unittest.TestCase):
 
     def test_escapes_and_control_characters_are_rejected(self):
         self.assert_flags("demo", '---\nname: demo\ndescription: x\ncompatibility: "Requires \\x41."\n---', "backslash escapes")
+        self.assert_flags("demo", '---\nname: demo\ndescription: "say \\"hi\\""\n---', "backslash escapes")
+        self.assertEqual(self.problems_for("demo", '---\nname: demo\ndescription: "Use when testing." # see C:\\docs\n---'), [])
         for value in ('"has \x01 inside"', "plain \x01 text", "'single \x7f quoted'"):
             with self.subTest(value=value):
                 self.assert_flags("demo", f"---\nname: demo\ndescription: {value}\n---", "control character")
