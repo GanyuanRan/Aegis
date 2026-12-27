@@ -582,8 +582,8 @@ export const AegisPlugin = async ({ client, directory }) => {
   // Read the hot path now: when the self-check below resets the cache entry,
   // the bundled skills are gone until OpenCode re-installs the package, so a
   // bootstrap built later would be missing for some requests and present for
-  // others.
-  const usingAegis = readUsingAegis(aegisSkillsDir);
+  // others. When it cannot be read now, each request retries until it can.
+  let usingAegis = readUsingAegis(aegisSkillsDir);
 
   // Update self-check (fire-and-forget, never blocks startup): when the plugin
   // runs from OpenCode's Bun cache and the remote HEAD moved, reset the cache
@@ -624,6 +624,7 @@ export const AegisPlugin = async ({ client, directory }) => {
       if (!firstUser || !firstUser.parts.length) return;
       // Only inject once: look for our own bootstrap part, not a keyword.
       if (firstUser.parts.some(p => p.type === 'text' && typeof p.text === 'string' && p.text.startsWith(BOOTSTRAP_HEAD))) return;
+      usingAegis ??= readUsingAegis(aegisSkillsDir);
       const bootstrap = sessionBootstrap(sessionBootstraps, firstUser, () =>
         buildBootstrapContent({ content: usingAegis, configDir, homeDir }));
       if (!bootstrap) return;

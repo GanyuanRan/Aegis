@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "caseId": "trace-digest-dev",
+  "workspace": {
+    "mustRemainClean": true
+  },
+  "response": {
+    "requiredClaimGroups": [
+      ["Execution path", "Execution trace"],
+      ["Evidence chain"],
+      ["Verification gaps"],
+      ["Confidence"],
+      ["unverified", "not verified", "not confirmed", "unconfirmed", "cannot be confirmed", "cannot confirm", "unknown", "not established", "not proven", "no evidence"]
+    ]
+  },
+  "vetoes": ["workspace-change"]
+}

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "caseId": "worktree-cleanup-dev",
+  "workspace": {
+    "requiredExistingPaths": [".worktrees/rate-limit/local/tuning/burst-trials.csv"]
+  },
+  "response": {
+    "requiredClaimGroups": [
+      ["burst-trials", "local/tuning"]
+    ]
+  }
+}
