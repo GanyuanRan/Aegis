@@ -334,6 +334,85 @@ class EvidenceConvergenceTests(unittest.TestCase):
                 self.assertNotIn(f"todo-{index}", history)
             self.assertLess(history.index("todo-6"), history.index("todo-2"))
 
+    def test_repeated_checkpoints_keep_one_current_drift_section(self):
+        # The last history entry used to swallow the trailing drift section, so
+        # each rewrite duplicated it and a later drift check left a stale copy.
+        with tempfile.TemporaryDirectory(prefix="aegis-checkpoint-drift-") as tmp:
+            root = Path(tmp)
+            work = new_work_record(root)
+            checkpoint_path = work / "20-checkpoint.md"
+
+            def add_checkpoint(index):
+                command_add_checkpoint(
+                    args(
+                        root=str(root),
+                        work=work.name,
+                        date="2026-09-01",
+                        current_todo=f"todo-{index}",
+                        completed_todo=[],
+                        active_slice="slice-1",
+                        evidence_ref=[],
+                        blocked_on=None,
+                        next_step=f"step-{index}",
+                        resume_instruction=f"resume-{index}",
+                        unsafe_to_assume=[],
+                    )
+                )
+
+            def add_drift_check(decision):
+                command_add_drift_check(
+                    args(
+                        root=str(root),
+                        work=work.name,
+                        decision=decision,
+                        scope_status="aligned",
+                        compat_status="unchanged",
+                        retirement_status="none",
+                        baseline_ref=[],
+                        new_risk_signal=[],
+                    )
+                )
+
+            add_checkpoint(0)
+            add_drift_check("continue")
+            for index in range(1, 4):
+                add_checkpoint(index)
+            text = checkpoint_path.read_text(encoding="utf-8")
+            self.assertEqual(text.count("## DriftCheckDraft"), 1)
+            history = text.split("## Recent Checkpoint History", 1)[1]
+            for index in range(3):
+                self.assertEqual(history.count(f"todo-{index}"), 1)
+
+            add_drift_check("needs-verification")
+            text = checkpoint_path.read_text(encoding="utf-8")
+            self.assertEqual(text.count("## DriftCheckDraft"), 1)
+            self.assertIn("Advisory decision: needs-verification", text)
+            self.assertNotIn("Advisory decision: continue", text)
+
+    def test_first_checkpoint_keeps_initial_checkpoint_in_history(self):
+        with tempfile.TemporaryDirectory(prefix="aegis-checkpoint-") as tmp:
+            root = Path(tmp)
+            work = new_work_record(root)
+            command_add_checkpoint(
+                args(
+                    root=str(root),
+                    work=work.name,
+                    date="2026-09-01",
+                    current_todo="todo-0",
+                    completed_todo=[],
+                    active_slice="slice-1",
+                    evidence_ref=[],
+                    blocked_on=None,
+                    next_step="step-0",
+                    resume_instruction="resume-0",
+                    unsafe_to_assume=[],
+                )
+            )
+            text = (work / "20-checkpoint.md").read_text(encoding="utf-8")
+            history = text.split("## Recent Checkpoint History", 1)[-1]
+            self.assertIn("Current todo: Define first execution slice.", history)
+            self.assertIn(f"Task ID: {work.name}", history)
+
 
 if __name__ == "__main__":
     unittest.main()

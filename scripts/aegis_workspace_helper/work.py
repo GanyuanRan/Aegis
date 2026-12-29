@@ -41,7 +41,7 @@ def bounded_checkpoint_markdown(path: Path, current_block: str) -> None:
     current_match = re.search(r"(?ms)^## Current Checkpoint\n\n(.*?)(?=\n## |\Z)", existing)
     if current_match and current_match.group(1).strip():
         history.append(current_match.group(1).strip())
-    for block in re.findall(r"(?ms)^## Checkpoint Update\n\n(.*?)(?=\n## Checkpoint Update|\Z)", existing):
+    for block in re.findall(r"(?ms)^## Checkpoint Update\n\n(.*?)(?=\n## |\Z)", existing):
         cleaned = block.strip()
         if cleaned:
             history.append(cleaned)
@@ -177,6 +177,7 @@ def command_new_work(args: argparse.Namespace) -> int:
     write_text_lf(
         target / "20-checkpoint.md",
         f"# {args.title} - Checkpoint\n\n"
+        "## Current Checkpoint\n\n"
         f"- Task ID: {task_id}\n"
         f"- Current todo: {checkpoint['currentTodo']}\n"
         f"- Active slice: {checkpoint['activeSlice']}\n"
