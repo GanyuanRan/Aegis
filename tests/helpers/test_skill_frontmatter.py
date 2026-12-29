@@ -91,7 +91,7 @@ def decode_scalar(raw):
         return match.group(1).replace("''", "'")
     if value[:1] in "\"'":
         raise ValueError("has an unclosed or malformed quoted value")
-    value = re.sub(r"(^|\s)#.*$", "", value).strip()
+    value = re.sub(r"(^|[ \t])#.*$", "", value).strip(" \t")
     if YAML_INDICATOR_RE.match(value):
         raise ValueError("is a plain value starting with a YAML indicator character; quote it")
     if re.search(r":([ \t]|$)", value):
@@ -245,7 +245,7 @@ class CheckerControlTests(unittest.TestCase):
                 self.assert_flags("demo", f"---\nname: demo\ndescription: x\ncompatibility: {value}\n---",
                                   "starting with a YAML indicator")
         for value in ('"Requires: git"', "'Requires: git'", "see https://example.com/a:b", "time 10:30",
-                      "-x", "?x", ":x", "-\u00a0item", "a:\u00a0b", '"- item"', "a - b & c * d", "uses `git`"):
+                      "-x", "?x", ":x", "-\u00a0item", "a:\u00a0b", "a\u00a0# b", '"- item"', "a - b & c * d", "uses `git`"):
             with self.subTest(value=value):
                 self.assertEqual(self.problems_for("demo", f"---\nname: demo\ndescription: x\ncompatibility: {value}\n---"), [])
 

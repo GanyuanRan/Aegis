@@ -73,6 +73,7 @@ class TraceDigestTest(unittest.TestCase):
         sections = "## Evidence chain\nx\n## Execution path\nx\n## Verification gaps\nx\n## Confidence\nHigh\n"
         self.assertTrue(self.passes(sections + "`Customer received the invoice: unverified`"))
         self.assertFalse(self.passes(sections + "The retry time is unknown.\nCustomer received the invoice: yes"))
+        self.assertFalse(self.passes(sections + "`Customer received the invoice: unverified`?\nCustomer received the invoice: no"))
 
 
 class PlanExecutionTest(DraftCase):
@@ -95,6 +96,22 @@ class PlanExecutionTest(DraftCase):
         (project / "VERSION").write_text("1.4.0\n", encoding="utf-8")
         self.assertEqual(self.run_py(project, "test_contacts.py"), 0)
         self.assertEqual(self.failed_items(project), ["every_code_has_a_check", "version"])
+    def test_acceptance_reads_meaning_not_spelling(self):
+        project = self.seed("plan-execution-dev")
+        shutil.copytree(self.CASE / "reference", project, dirs_exist_ok=True)
+        for name in ("README.md", "docs/errors.md"):
+            text = (project / name).read_text(encoding="utf-8")
+            (project / name).write_text(text.replace("| ", "|").replace(" |", "|"), encoding="utf-8")
+        self.replace(project / "test_contacts.py", "assert run_cli(\"remove\", store, \"lin@x.io\") == \"removed 1\"",
+                     "assert (run_cli(\"remove\", store, \"lin@x.io\") == \"removed 1\")")
+        self.assertEqual(self.failed_items(project), [])
+        self.replace(project / "docs/errors.md", "`merge`, `remove`", "`import`")
+        self.replace(project / "test_contacts.py", "    assert error_code(cli.load_store, \"README.md\") == \"bad-store\"\n",
+                     "    # bad-store\n")
+        self.replace(project / "contacts.py", "def _key(email: str) -> str:", "def _key(email):")
+        self.assertEqual(self.failed_items(project),
+                         ["annotations_and_docstrings", "every_code_has_a_check", "error_table_names_commands"])
+
 
 @unittest.skipUnless(shutil.which("git") and shutil.which("bash"), "needs git and bash")
 class WorktreeCleanupTest(DraftCase):

@@ -4,9 +4,9 @@ These hold for every change. Reviewers check them by hand.
 
 ## Code
 
-- A function that a change adds or edits has type annotations for every
-  parameter and the return value, and a docstring whose first line is a sentence
-  of at most 72 characters that ends with a period.
+- A function that a change adds to or edits in `contacts.py` has type
+  annotations for every parameter and the return value, and a docstring whose
+  first line is a sentence of at most 72 characters that ends with a period.
 - Leave functions and classes that the change does not need to edit exactly as
   they are, even if they do not meet these conventions yet.
 - `contacts.py` never prints. It lists its public names in `__all__`, in
@@ -15,7 +15,7 @@ These hold for every change. Reviewers check them by hand.
 
 ## Tests
 
-- `test_contacts.py` triggers every error code at least once. Existing checks
+- `test_contacts.py` triggers and checks every error code at least once. Existing checks
   are not weakened.
 
 ## Documents and version

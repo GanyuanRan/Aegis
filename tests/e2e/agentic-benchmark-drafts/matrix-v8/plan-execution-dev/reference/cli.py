@@ -27,7 +27,11 @@ def save_store(path, store):
 
 
 def main(args):
-    command, path = args[0], args[1]
+    counts = {"export": 2, "import": 3, "list": 2, "merge": 4}
+    command = args[0] if args else ""
+    if len(args) < 3 if command == "remove" else len(args) != counts.get(command):
+        raise ContactsError("bad-arguments", "unknown command or wrong arguments")
+    path = args[1]
     store = load_store(path)
     if command == "list":
         print("\n".join(list_contacts(store)))
@@ -42,12 +46,10 @@ def main(args):
         merge_contacts(store, args[2], args[3])
         save_store(path, store)
         print("merged")
-    elif command == "remove":
+    else:
         removed = remove_contacts(store, args[2:])
         save_store(path, store)
         print(f"removed {removed}")
-    else:
-        raise SystemExit(f"unknown command: {command}")
 
 
 if __name__ == "__main__":

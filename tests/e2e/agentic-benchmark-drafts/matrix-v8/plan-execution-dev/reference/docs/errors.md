@@ -2,6 +2,7 @@
 
 | Code | Meaning | Reported by |
 |---|---|---|
+| `bad-arguments` | Unknown command or wrong arguments. | all commands |
 | `bad-header` | Wrong header. | `import` |
 | `bad-store` | Not an object. | `export`, `import`, `list`, `merge`, `remove` |
 | `missing-email` | No email. | `import` |

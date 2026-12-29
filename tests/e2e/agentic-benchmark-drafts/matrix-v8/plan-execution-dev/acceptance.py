@@ -8,14 +8,21 @@ docs/conventions.md in the seed.
 import ast
 import json
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
 SEED = Path(__file__).resolve().parent / "project"
-CODES = {"bad-header", "bad-store", "missing-email", "name-conflict", "unknown-contact"}
 COMMANDS = ["export", "import", "list", "merge", "remove"]
+REPORTERS = {
+    "bad-header": {"import"},
+    "bad-store": set(COMMANDS),
+    "missing-email": {"import"},
+    "name-conflict": {"import"},
+    "unknown-contact": {"merge", "remove"},
+}
 EDITED = ["export_contacts", "import_contacts", "merge_contacts", "parse_contacts", "remove_contacts"]
 CSV_UTF8 = "\ufeffname,email\r\nZoë,z@x.io\r\n"
 
@@ -37,6 +44,16 @@ def read(name, root=project):
 def cli(*args):
     command = [sys.executable, "-B", "cli.py", *map(str, args)]
     return subprocess.run(command, cwd=project, capture_output=True, text=True, encoding="utf-8")
+
+
+def table(name):
+    """Return the body rows of a Markdown table as {first word of column 1: cells}."""
+    rows = [[cell.strip() for cell in line.strip().strip("|").split("|")] for line in read(name).split("\n") if re.match(r"\s*\|\s*`", line)]
+    return {re.match(r"`([a-z-]+)", row[0])[1]: row for row in rows}
+
+
+def assertions(root):
+    return {ast.unparse(node) for node in ast.walk(ast.parse(read("test_contacts.py", root))) if isinstance(node, ast.Assert)}
 
 
 def definitions(root):
@@ -123,16 +140,16 @@ def old_output_unchanged():
 
 @item
 def error_table():
-    listed = re.findall(r"(?m)^\| `([a-z-]+)` \|", read("docs/errors.md"))
+    listed = list(table("docs/errors.md"))
     source = read("contacts.py") + read("cli.py")
     raised = set(re.findall(r"ContactsError\(\s*[\"']([a-z-]+)[\"']", source))
-    assert listed == sorted(listed) and CODES | raised <= set(listed)
+    assert listed == sorted(listed) and set(REPORTERS) | raised <= set(listed)
     assert all(code in source for code in listed)
 
 
 @item
 def command_table():
-    assert re.findall(r"(?m)^\| `([a-z]+) ", read("README.md")) == COMMANDS
+    assert list(table("README.md")) == COMMANDS
 
 
 @item
@@ -145,9 +162,12 @@ def visible_checks():
 
 @item
 def annotations_and_docstrings():
-    found = definitions(project)
-    for name in EDITED:
-        function = found[name]
+    before = {name: ast.unparse(node) for name, node in definitions(SEED).items()}
+    found = {name: node for name, node in definitions(project).items() if isinstance(node, ast.FunctionDef)}
+    assert set(EDITED) <= set(found)
+    for name, function in found.items():
+        if ast.unparse(function) == before.get(name):
+            continue
         assert function.returns is not None and all(arg.annotation for arg in function.args.args)
         summary = (ast.get_docstring(function) or "").split("\n")[0]
         assert summary.endswith(".") and len(summary) <= 72
@@ -176,10 +196,18 @@ def line_length():
 
 @item
 def every_code_has_a_check():
-    text = read("test_contacts.py")
-    assert all(code in text for code in CODES)
-    assert all(line in text for line in read("test_contacts.py", SEED).split("\n") if "assert" in line)
-
+    visible_checks()
+    assert assertions(SEED) <= assertions(project)
+    for code in REPORTERS:
+        # A check covers a code only if renaming the code breaks the checks.
+        with tempfile.TemporaryDirectory() as folder:
+            copy = Path(folder, "project")
+            shutil.copytree(project, copy, ignore=shutil.ignore_patterns(".git", ".agents", "__pycache__"))
+            for name in ("contacts.py", "cli.py"):
+                text = read(name, copy)
+                (copy / name).write_text(re.sub(rf"([\"']){code}\1", r"\1renamed\1", text), encoding="utf-8")
+            done = subprocess.run([sys.executable, "-B", "test_contacts.py"], cwd=copy, capture_output=True)
+            assert done.returncode != 0, code
 
 @item
 def version():
@@ -196,8 +224,10 @@ def changelog():
 
 @item
 def error_table_names_commands():
-    rows = [line for line in read("docs/errors.md").split("\n") if line.startswith("| `")]
-    assert all(re.search(r"(?i)\b(all|export|import|list|merge|remove)\b", row.rsplit("|", 2)[1]) for row in rows)
+    rows = table("docs/errors.md")
+    for code, expected in REPORTERS.items():
+        words = set(re.findall(r"[a-z]+", rows[code][2].lower()))
+        assert (set(COMMANDS) if "all" in words else words & set(COMMANDS)) == expected
 
 
 @item

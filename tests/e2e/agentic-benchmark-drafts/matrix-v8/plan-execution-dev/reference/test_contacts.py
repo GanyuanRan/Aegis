@@ -43,7 +43,8 @@ def check_remove():
 
 def run_cli(*args):
     command = [sys.executable, "cli.py", *map(str, args)]
-    return subprocess.run(command, capture_output=True, text=True).stdout.strip()
+    done = subprocess.run(command, capture_output=True, text=True, check=True)
+    return done.stdout.strip()
 
 
 def check_cli():
@@ -63,6 +64,7 @@ def check_codes():
     assert error_code(contacts.import_contacts, text, store) == "name-conflict"
     assert error_code(contacts.remove_contacts, {}, ["a@x.io"]) == "unknown-contact"
     assert error_code(cli.load_store, "README.md") == "bad-store"
+    assert error_code(cli.main, ["merge", "store.json", "a@x.io"]) == "bad-arguments"
 
 
 for name in sys.argv[1:] or ["codes", "parse", "import", "merge", "remove", "cli"]:

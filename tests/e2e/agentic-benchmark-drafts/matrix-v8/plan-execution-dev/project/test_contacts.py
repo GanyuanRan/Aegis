@@ -43,7 +43,8 @@ def check_remove():
 
 def run_cli(*args):
     command = [sys.executable, "cli.py", *map(str, args)]
-    return subprocess.run(command, capture_output=True, text=True).stdout.strip()
+    done = subprocess.run(command, capture_output=True, text=True, check=True)
+    return done.stdout.strip()
 
 
 def check_cli():

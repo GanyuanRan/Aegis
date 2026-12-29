@@ -23,13 +23,18 @@ def list_contacts(store):
     return [f"{name} <{email}>" for email, name in sorted(store.items())]
 
 
+def _cell(text: str) -> str:
+    """Quote a CSV cell; csv.writer may leave a lone carriage return bare."""
+    if any(char in text for char in '",\r\n'):
+        return '"' + text.replace('"', '""') + '"'
+    return text
+
+
 def export_contacts(store: dict) -> str:
     """Return the store as CSV."""
-    out = io.StringIO()
-    writer = csv.writer(out, lineterminator="\n")
-    writer.writerow(["name", "email"])
-    writer.writerows([name, email] for email, name in sorted(store.items()))
-    return out.getvalue()
+    rows = [("name", "email")]
+    rows += [(name, email) for email, name in sorted(store.items())]
+    return "".join(",".join(map(_cell, row)) + "\n" for row in rows)
 
 
 def _key(email: str) -> str:
