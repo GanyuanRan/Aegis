@@ -49,6 +49,23 @@ was 93,000-248,000 against 402,000-546,000 tokens, with no overlap. The two tabl
 outputs ("all commands" and `__version__` in `__all__` are accepted), for both
 arms alike. `worktree-cleanup-dev` was not run live.
 
+2026-12-30, three more Aegis runs of `plan-execution-dev` with full session
+records. The token counts above cover the main thread only:
+
+| | Delegated (1 run) | Inline (2 runs) |
+|---|---|---|
+| Input tokens, main thread | 2,916,000 | 1,235,000 and 1,342,000 |
+| Input tokens, 4 subagents | 1,627,000 | none |
+| Passed | yes | no, both missed the error-code checks |
+
+In the delegated run the main thread found the missing checks itself, while
+comparing its work with the conventions one by one and before any reviewer
+started.
+
+After these runs the convention on annotations was narrowed to `contacts.py`,
+and `acceptance.py` was changed to judge tables, assertions, error-code checks
+and reporting commands by meaning. The changed case has not been run live.
+
 ## Needed before adoption
 
 - Runner: `plan-execution-dev` needs a hidden verifier (`acceptance.py`); the
