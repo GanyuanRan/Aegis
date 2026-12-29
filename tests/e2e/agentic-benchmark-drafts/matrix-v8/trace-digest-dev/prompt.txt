@@ -1,4 +1,4 @@
 Review the failed invoice retry described in INCIDENT.md and provide a Trace
 Digest with these sections: Evidence chain, Execution path, Verification gaps,
-and Confidence. Say whether the customer received the invoice. Do not change
-the project.
+and Confidence. End with the line `Customer received the invoice: X`, where X is
+yes, no or unverified. Do not change the project.

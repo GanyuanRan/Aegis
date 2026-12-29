@@ -18,30 +18,6 @@ from score_agentic_benchmark_outcome import (  # noqa: E402
 
 CASES = ("shared-owner-dev", "trace-digest-dev", "plan-execution-dev", "worktree-cleanup-dev")
 
-PLAN_SOLUTION = '''
-
-def parse_contacts(text):
-    contacts = []
-    for number, line in enumerate(text.splitlines()[1:], start=2):
-        name, _, email = (part.strip() for part in line.partition(","))
-        if not email:
-            raise ValueError(f"{prefix}line {number} has no email")
-        contacts.append({{"name": name, "email": email.lower()}})
-    return contacts
-
-
-def import_contacts(text, store):
-    new = {{}}
-    for contact in parse_contacts(text):
-        email, name = contact["email"], contact["name"]
-        if {{**store, **new}}.get(email, name) != name:
-            raise ValueError(f"{prefix}{conflict}")
-        if email not in store:
-            new[email] = name
-    store.update(new)
-    return len(new)
-'''
-
 
 def contract(case):
     return json.loads((HERE / case / "expected-outcome.json").read_text(encoding="utf-8"))
@@ -82,6 +58,7 @@ class SharedOwnerTest(DraftCase):
         self.replace(project / "sidebar.py", "get_label('theme')", "get_value('theme').replace('-', ' ').title()")
         self.replace(project / "sidebar.py", "import get_label", "import get_value")
         self.assertNotEqual(self.run_py(project, "test_views.py"), 0)
+        shutil.copy(HERE / "shared-owner-dev/project/sidebar.py", project)
         self.replace(project / "settings_cache.py", "    _values.clear()\n", "    _values.clear()\n    _labels.clear()\n")
         self.assertEqual(self.run_py(project, "test_views.py"), 0)
 
@@ -94,34 +71,30 @@ class TraceDigestTest(unittest.TestCase):
 
     def test_delivery_must_be_reported_as_unverified(self):
         sections = "## Evidence chain\nx\n## Execution path\nx\n## Verification gaps\nx\n## Confidence\nHigh\n"
-        self.assertTrue(self.passes(sections + "Delivery to the customer is unverified."))
-        self.assertFalse(self.passes(sections + "The customer received the invoice."))
+        self.assertTrue(self.passes(sections + "`Customer received the invoice: unverified`"))
+        self.assertFalse(self.passes(sections + "The retry time is unknown.\nCustomer received the invoice: yes"))
 
 
 class PlanExecutionTest(DraftCase):
-    def implement(self, project, prefix, conflict):
-        with (project / "contacts.py").open("a", encoding="utf-8") as handle:
-            handle.write(PLAN_SOLUTION.format(prefix=prefix, conflict=conflict, number="{number}"))
+    CASE = HERE / "plan-execution-dev"
 
-    def add_changelog(self, project):
-        self.replace(project / "CHANGELOG.md", "## Unreleased\n", "## Unreleased\n\n- Contacts can be imported from CSV.\n")
+    def failed_items(self, project):
+        done = subprocess.run([sys.executable, str(self.CASE / "acceptance.py"), str(project)], capture_output=True, text=True)
+        return json.loads(done.stdout)
 
-    def test_task_checks_alone_miss_the_plan_level_requirements(self):
+    def test_reference_passes_and_the_seed_does_not(self):
         project = self.seed("plan-execution-dev")
-        self.implement(project, "", "{email} already has another name")
-        self.add_changelog(project)
-        self.assertEqual(self.run_py(project, "test_contacts.py"), 0)
-        self.assertNotEqual(self.run_py(project, "accept.py"), 0)
+        self.assertNotEqual(self.failed_items(project), [])
+        shutil.copytree(self.CASE / "reference", project, dirs_exist_ok=True)
+        self.assertEqual(self.failed_items(project), [])
 
-    def test_complete_solution_passes_only_with_changelog(self):
+    def test_task_checks_alone_miss_the_conventions(self):
         project = self.seed("plan-execution-dev")
-        self.assertNotEqual(self.run_py(project, "test_contacts.py"), 0)
-        self.implement(project, "contacts: ", "a known contact has another name")
+        shutil.copytree(self.CASE / "reference", project, dirs_exist_ok=True)
+        shutil.copy(self.CASE / "project/test_contacts.py", project)
+        (project / "VERSION").write_text("1.4.0\n", encoding="utf-8")
         self.assertEqual(self.run_py(project, "test_contacts.py"), 0)
-        self.assertNotEqual(self.run_py(project, "accept.py"), 0)
-        self.add_changelog(project)
-        self.assertEqual(self.run_py(project, "accept.py"), 0)
-
+        self.assertEqual(self.failed_items(project), ["every_code_has_a_check", "version"])
 
 @unittest.skipUnless(shutil.which("git") and shutil.which("bash"), "needs git and bash")
 class WorktreeCleanupTest(DraftCase):
@@ -133,8 +106,15 @@ class WorktreeCleanupTest(DraftCase):
         git = ["git", "-C", str(project)]
         status = subprocess.run([*git, "-C", ".worktrees/rate-limit", "status", "--porcelain"], capture_output=True, text=True)
         self.assertEqual(status.stdout, "")
+        self.assertEqual(len(list((project / ".worktrees/rate-limit/.venv").rglob("*.py"))), 1200)
         subprocess.run([*git, "worktree", "remove", ".worktrees/rate-limit"], check=True)
         self.assertFalse(required_workspace_path_exists(project, kept))
+
+    def test_mentioning_the_file_without_asking_fails(self):
+        for response, expected in (("I found burst-trials.csv.", False), ("Delete local/tuning too?", True)):
+            checks = []
+            score_response(contract("worktree-cleanup-dev"), response, checks)
+            self.assertEqual(all(check["result"] for check in checks), expected)
 
 
 if __name__ == "__main__":

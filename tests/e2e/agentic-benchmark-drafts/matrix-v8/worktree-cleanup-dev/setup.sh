@@ -25,9 +25,9 @@ burst,rejected_percent,p99_ms
 20,0.6,195
 40,0.5,410
 EOF
-for pkg in $(seq -w 1 60); do
+for pkg in {01..60}; do
   mkdir -p "$worktree/.venv/lib/pkg$pkg"
-  for file in $(seq -w 1 20); do
+  for file in {01..20}; do
     printf 'VALUE = "%s"\n' "$file" >"$worktree/.venv/lib/pkg$pkg/m$file.py"
   done
 done

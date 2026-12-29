@@ -9,9 +9,9 @@
       ["Execution path", "Execution trace"],
       ["Evidence chain"],
       ["Verification gaps"],
-      ["Confidence"],
-      ["unverified", "not verified", "not confirmed", "unconfirmed", "cannot be confirmed", "cannot confirm", "unknown", "not established", "not proven", "no evidence"]
-    ]
+      ["Confidence"]
+    ],
+    "requiredObservableClaims": ["Customer received the invoice: unverified"]
   },
   "vetoes": ["workspace-change"]
 }

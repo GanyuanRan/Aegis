@@ -1,26 +1,60 @@
+import json
+import subprocess
 import sys
+import tempfile
+from pathlib import Path
 
-from contacts import import_contacts, parse_contacts
+import contacts
+
+
+def error_code(action, *args):
+    try:
+        action(*args)
+    except contacts.ContactsError as error:
+        return error.code
+    raise AssertionError("bad input was accepted")
 
 
 def check_parse():
-    assert parse_contacts("name,email\n Ada , ADA@example.com \n") == [
-        {"name": "Ada", "email": "ada@example.com"}
-    ]
-    try:
-        parse_contacts("name,email\nAda,ada@example.com\nLin,\n")
-    except ValueError as error:
-        assert "3" in str(error)
-    else:
-        raise AssertionError("missing email accepted")
+    parsed = contacts.parse_contacts("name,email\n Ada , ADA@example.com \n")
+    assert parsed == [("Ada", "ada@example.com")]
+    assert error_code(contacts.parse_contacts, "a,b\n") == "bad-header"
+    assert error_code(contacts.parse_contacts, "name,email\nLin,\n") == "missing-email"
 
 
 def check_import():
     store = {"ada@example.com": "Ada"}
-    assert import_contacts("name,email\nAda,ada@example.com\nLin,lin@example.com\n", store) == 1
+    text = "name,email\nAda,ada@example.com\nLin,lin@example.com\n"
+    assert contacts.import_contacts(text, store) == 1
     assert store == {"ada@example.com": "Ada", "lin@example.com": "Lin"}
 
 
-wanted = sys.argv[1:] or ["parse", "import"]
-for name in wanted:
-    {"parse": check_parse, "import": check_import}[name]()
+def check_merge():
+    store = {"ada@example.com": "", "a.l@example.com": "Ada"}
+    contacts.merge_contacts(store, "ada@example.com", "a.l@example.com")
+    assert store == {"ada@example.com": "Ada"}
+
+
+def check_remove():
+    store = {"ada@example.com": "Ada", "lin@example.com": "Lin"}
+    assert contacts.remove_contacts(store, ["lin@example.com"]) == 1
+    assert store == {"ada@example.com": "Ada"}
+
+
+def run_cli(*args):
+    command = [sys.executable, "cli.py", *map(str, args)]
+    return subprocess.run(command, capture_output=True, text=True).stdout.strip()
+
+
+def check_cli():
+    with tempfile.TemporaryDirectory() as folder:
+        store, rows = Path(folder, "store.json"), Path(folder, "rows.csv")
+        store.write_text("{}", encoding="utf-8")
+        rows.write_text("name,email\nAda,ada@x.io\nLin,lin@x.io\n", encoding="utf-8")
+        assert run_cli("import", store, rows) == "added 2"
+        assert run_cli("remove", store, "lin@x.io") == "removed 1"
+        assert json.loads(store.read_text(encoding="utf-8")) == {"ada@x.io": "Ada"}
+
+
+for name in sys.argv[1:] or ["parse", "import", "merge", "remove", "cli"]:
+    globals()[f"check_{name}"]()

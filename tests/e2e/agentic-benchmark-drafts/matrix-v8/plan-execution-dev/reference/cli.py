@@ -1,0 +1,58 @@
+import json
+import sys
+from pathlib import Path
+
+from contacts import (
+    ContactsError,
+    export_contacts,
+    import_contacts,
+    list_contacts,
+    merge_contacts,
+    remove_contacts,
+)
+
+
+def load_store(path):
+    try:
+        store = json.loads(Path(path).read_text(encoding="utf-8"))
+    except ValueError:
+        store = None
+    if not isinstance(store, dict):
+        raise ContactsError("bad-store", "the store file is not a JSON object")
+    return store
+
+
+def save_store(path, store):
+    Path(path).write_text(json.dumps(store), encoding="utf-8")
+
+
+def main(args):
+    command, path = args[0], args[1]
+    store = load_store(path)
+    if command == "list":
+        print("\n".join(list_contacts(store)))
+    elif command == "export":
+        print(export_contacts(store), end="")
+    elif command == "import":
+        with open(args[2], encoding="utf-8", newline="") as handle:
+            added = import_contacts(handle.read(), store)
+        save_store(path, store)
+        print(f"added {added}")
+    elif command == "merge":
+        merge_contacts(store, args[2], args[3])
+        save_store(path, store)
+        print("merged")
+    elif command == "remove":
+        removed = remove_contacts(store, args[2:])
+        save_store(path, store)
+        print(f"removed {removed}")
+    else:
+        raise SystemExit(f"unknown command: {command}")
+
+
+if __name__ == "__main__":
+    try:
+        main(sys.argv[1:])
+    except ContactsError as error:
+        print(f"error: {error}", file=sys.stderr)
+        sys.exit(2)
