@@ -28,12 +28,12 @@ fi
 
 echo ""
 
-# Test 2: Verify skill describes correct workflow order
-echo "Test 2: Workflow ordering..."
+# Test 2: Verify the review happens once, after all tasks
+echo "Test 2: Review timing..."
 
-output=$(run_claude "In the subagent-driven-development skill, what comes first: spec compliance review or code quality review? Be specific about the order." 30)
+output=$(run_claude "In the subagent-driven-development skill, when is the reviewer subagent dispatched by default: after each task, or after all tasks?" 30)
 
-if assert_order "$output" "spec.*compliance" "code.*quality" "Spec compliance before code quality"; then
+if assert_contains "$output" "after all\|all tasks\|whole change" "Reviews once after all tasks"; then
     : # pass
 else
     exit 1
@@ -60,12 +60,12 @@ fi
 
 echo ""
 
-# Test 4: Verify plan is read once
-echo "Test 4: Plan reading efficiency..."
+# Test 4: Verify the plan is read at the start and reread at closeout
+echo "Test 4: Plan reading..."
 
-output=$(run_claude "In subagent-driven-development, how many times should the controller read the plan file? When does this happen?" 30)
+output=$(run_claude "In subagent-driven-development, when does the controller read the plan file, and when does it read it again?" 30)
 
-if assert_contains "$output" "once\|one time\|single" "Read plan once"; then
+if assert_contains "$output" "closeout\|after all\|before.*review\|end" "Rereads plan at closeout"; then
     : # pass
 else
     exit 1
@@ -79,10 +79,10 @@ fi
 
 echo ""
 
-# Test 5: Verify spec compliance reviewer is skeptical
-echo "Test 5: Spec compliance reviewer mindset..."
+# Test 5: Verify the reviewer is skeptical
+echo "Test 5: Reviewer mindset..."
 
-output=$(run_claude "What is the spec compliance reviewer's attitude toward the implementer's report in subagent-driven-development?" 30)
+output=$(run_claude "What is the reviewer's attitude toward the implementer's report in subagent-driven-development?" 30)
 
 if assert_contains "$output" "not trust\|don't trust\|skeptical\|verify.*independently\|suspiciously" "Reviewer is skeptical"; then
     : # pass
@@ -98,18 +98,18 @@ fi
 
 echo ""
 
-# Test 6: Verify review loops
-echo "Test 6: Review loop requirements..."
+# Test 6: Verify findings are fixed
+echo "Test 6: Handling review findings..."
 
-output=$(run_claude "In subagent-driven-development, what happens if a reviewer finds issues? Is it a one-time review or a loop?" 30)
+output=$(run_claude "In subagent-driven-development, what happens to Critical and Important review findings, and when is a second review needed?" 30)
 
-if assert_contains "$output" "loop\|again\|repeat\|until.*approved\|until.*compliant" "Review loops mentioned"; then
+if assert_contains "$output" "design\|contract" "Second review only for design or contract changes"; then
     : # pass
 else
     exit 1
 fi
 
-if assert_contains "$output" "implementer.*fix\|fix.*issues" "Implementer fixes issues"; then
+if assert_contains "$output" "[Ff]ix" "Findings are fixed"; then
     : # pass
 else
     exit 1

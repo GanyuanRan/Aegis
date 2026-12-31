@@ -50,8 +50,8 @@ Task tool (general-purpose):
 
     The coordinator is the Git mutation owner. Do not stage, commit, amend,
     create/switch/delete branches, or create/remove worktrees. Leave the
-    task-owned delta available for spec and quality review before the
-    coordinator creates one verified task commit.
+    task-owned delta in place; the coordinator checks it and creates one
+    verified task commit.
 
     Work from: [directory]
 

@@ -934,7 +934,7 @@ assert_not_contains "skills/writing-skills/SKILL.md" "TodoWrite|push to your for
     "writing skills removes host-specific and persuasion-heavy choreography"
 assert_contains "skills/dispatching-parallel-agents/SKILL.md" "2\+|two or more" \
     "parallel dispatch uses a consistent two-task threshold"
-assert_contains "skills/dispatching-parallel-agents/SKILL.md" "written plan.*subagent-driven-development|subagent-driven-development.*written plan" \
+assert_contains "skills/dispatching-parallel-agents/SKILL.md" "written plan.*executing-plans" \
     "parallel dispatch routes written plans to their owner"
 assert_contains "skills/dispatching-parallel-agents/SKILL.md" "context inheritance|inheritance mode" \
     "parallel dispatch chooses bounded host context deliberately"
@@ -1385,8 +1385,13 @@ assert_not_contains "skills/requesting-code-review/SKILL.md" "aegis:code-reviewe
     "requesting code review no longer depends on retired named agent type"
 assert_contains "skills/requesting-code-review/SKILL.md" "requesting-code-review/code-reviewer.md" \
     "requesting code review uses canonical reviewer template"
-assert_contains "skills/subagent-driven-development/code-quality-reviewer-prompt.md" "general-purpose reviewer" \
-    "subagent-driven code quality review uses generic reviewer subagent"
+assert_contains_all "skills/subagent-driven-development/SKILL.md" \
+    "subagent-driven work gets one review of the whole change from the canonical template" \
+    "one review after all" "requesting-code-review/code-reviewer.md" "not to trust implementer reports" \
+    "working-tree"
+assert_contains_all "skills/subagent-driven-development/SKILL.md" \
+    "subagent-driven coordination waits without polling" \
+    "longest timeout the host accepts" "Do not poll"
 
 assert_contains "skills/recording-architecture-decisions/SKILL.md" "name: recording-architecture-decisions" \
     "recording architecture decisions skill exists"
@@ -1474,7 +1479,7 @@ assert_not_contains "skills/writing-plans/SKILL.md" "dedicated worktree|Frequent
     "writing plans retire inherited worktree and micro-commit defaults"
 assert_contains_all "skills/writing-plans/SKILL.md" \
     "writing plans auto-select execution route without transferring routine decisions" "agent owns the execution-route decision" \
-    "genuinely independent tasks" "falls back to inline execution" "dirty workspace alone does not select either route" \
+    "independent tasks alone are not a reason" "falls back to inline execution" "dirty workspace alone does not select either route" \
     "User confirmation required" "proceed immediately"
 assert_not_contains "skills/writing-plans/SKILL.md" "offer execution choice|Two execution options|Which approach\?" \
     "writing plans retire the mandatory user execution-choice prompt"
@@ -1483,10 +1488,14 @@ assert_contains "skills/executing-plans/SKILL.md" "TaskStartSnapshot" \
 assert_contains "skills/executing-plans/SKILL.md" "coordinator is the Git mutation owner" \
     "plan execution has one Git mutation owner"
 assert_contains_all "skills/executing-plans/SKILL.md" \
-    "plan execution conditionally prefers subagents without requiring them" \
-    "subagents are available" "prefer.*subagent-driven-development" \
-    "does not block" "Same-task agents share one workspace" \
+    "plan execution stays inline unless subagents are requested or needed" \
+    "Execute inline by default" "does not fit one session" \
+    "not reasons by themselves" "Same-task agents" "share one workspace" \
     "remains the only Git mutation owner"
+assert_contains_all "skills/executing-plans/SKILL.md" \
+    "plan closeout checks every requirement in the plan and its referenced documents" \
+    "reread the plan and every document it refers to" "inspect the tests" \
+    "requirement without evidence" "own Verification and acceptance checks"
 assert_contains_all "skills/executing-plans/SKILL.md" \
     "plan execution separates branch history from worktree checkout" \
     "Reuse the current branch unless" "independent history" "worktree still requires"
@@ -1568,8 +1577,6 @@ assert_contains "skills/subagent-driven-development/implementer-prompt.md" "the 
     "implementer escalation hands back question evidence and options"
 assert_not_contains "skills/subagent-driven-development/implementer-prompt.md" "Commit your work" \
     "implementer no longer commits before independent review"
-assert_contains "skills/subagent-driven-development/code-quality-reviewer-prompt.md" "REVIEW_SCOPE: working-tree" \
-    "subagent quality review supports pre-commit working-tree review"
 assert_contains "skills/requesting-code-review/code-reviewer.md" 'For `working-tree`' \
     "canonical reviewer supports working-tree diffs"
 assert_contains "$verification_owner_text" "TaskStartSnapshot" \

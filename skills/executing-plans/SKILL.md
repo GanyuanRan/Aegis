@@ -1,6 +1,6 @@
 ---
 name: executing-plans
-description: "Use when executing a written implementation plan across sessions or with review checkpoints. Small or single-slice plans stay inline. For same-session independent tasks, use subagent-driven-development instead."
+description: "Use when executing a written implementation plan. Runs inline by default, in one session or across sessions; use subagent-driven-development only when the user asks for subagents or the plan does not fit one session."
 ---
 
 # Executing Plans
@@ -16,10 +16,11 @@ slice to its plan, checkpoint, drift or verification boundary. At completion,
 pass plan adherence, evidence, complexity and residual risk to
 `verification-before-completion` for the unified receipt.
 
-If subagents are available and the plan has genuinely independent tasks,
-prefer `subagent-driven-development`; lack of subagent support does not block
-inline execution. Same-task agents share one workspace, and the coordinator
-remains the only Git mutation owner.
+Execute inline by default. Use `subagent-driven-development` only when the user
+asks for subagents or the plan does not fit one session: its files, edits and
+output would overflow your context. Independent tasks or available subagents are
+not reasons by themselves; delegation can cost several times more. Same-task agents
+share one workspace, and the coordinator remains the only Git mutation owner.
 
 ## The Process
 
@@ -158,9 +159,14 @@ For each task:
 
 After all tasks complete and verified:
 
-- run the plan's own plan-level Verification and acceptance checks, read from
-  the plan itself; per-task checks can miss requirements stated outside the
-  tasks. A failure returns to diagnosis;
+- reread the plan and every document it refers to (conventions, specs,
+  contracts) instead of relying on memory or the todo list. List each
+  requirement, including those stated outside the tasks, with its evidence: a
+  check you ran, or a file and line. Passing tests are evidence only for what
+  they cover; for a rule about the tests, inspect the tests. Fix every
+  requirement without evidence;
+- run the plan's own Verification and acceptance checks. A failure returns to
+  diagnosis;
 - if Aegis created a branch/worktree or the user requests integration handling,
   use `aegis:finishing-a-development-branch`;
 - otherwise use `verification-before-completion`, report the local task commit

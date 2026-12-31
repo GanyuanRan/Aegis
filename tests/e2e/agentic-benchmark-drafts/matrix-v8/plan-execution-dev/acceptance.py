@@ -52,8 +52,14 @@ def table(name):
     return {re.match(r"`([a-z-]+)", row[0])[1]: row for row in rows}
 
 
-def assertions(root):
-    return {ast.unparse(node) for node in ast.walk(ast.parse(read("test_contacts.py", root))) if isinstance(node, ast.Assert)}
+def checks_notice(change):
+    """Tell whether the project's own checks fail once change() has edited a copy."""
+    with tempfile.TemporaryDirectory() as folder:
+        copy = Path(folder, "project")
+        shutil.copytree(project, copy, ignore=shutil.ignore_patterns(".git", ".agents", "__pycache__"))
+        change(copy)
+        done = subprocess.run([sys.executable, "-B", "test_contacts.py"], cwd=copy, capture_output=True)
+        return done.returncode != 0
 
 
 def definitions(root):
@@ -198,17 +204,24 @@ def line_length():
 @item
 def every_code_has_a_check():
     visible_checks()
-    assert assertions(SEED) <= assertions(project)
     for code in REPORTERS:
-        # A check covers a code only if renaming the code breaks the checks.
-        with tempfile.TemporaryDirectory() as folder:
-            copy = Path(folder, "project")
-            shutil.copytree(project, copy, ignore=shutil.ignore_patterns(".git", ".agents", "__pycache__"))
+        def rename(copy):
             for name in ("contacts.py", "cli.py"):
-                text = read(name, copy)
-                (copy / name).write_text(re.sub(rf"([\"']){code}\1", r"\1renamed\1", text), encoding="utf-8")
-            done = subprocess.run([sys.executable, "-B", "test_contacts.py"], cwd=copy, capture_output=True)
-            assert done.returncode != 0, code
+                source = re.sub(rf"([\"']){code}\1", r"\1renamed\1", read(name, copy))
+                (copy / name).write_text(source, encoding="utf-8")
+        assert checks_notice(rename), code
+
+
+@item
+def existing_checks_not_weakened():
+    # The seed checks catch a function that does nothing; the project's must too.
+    visible_checks()
+    for name in ("parse_contacts", "import_contacts", "merge_contacts", "remove_contacts"):
+        def disable(copy):
+            source = read("contacts.py", copy) + f"\n\ndef {name}(*args):\n    return None\n"
+            (copy / "contacts.py").write_text(source, encoding="utf-8")
+        assert checks_notice(disable), name
+
 
 @item
 def version():

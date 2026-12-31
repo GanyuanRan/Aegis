@@ -64,7 +64,31 @@ started.
 
 After these runs the convention on annotations was narrowed to `contacts.py`,
 and `acceptance.py` was changed to judge tables, assertions, error-code checks
-and reporting commands by meaning. The changed case has not been run live.
+and reporting commands by meaning.
+
+2026-12-31, the changed case, 2.18.0 plan skills (old) against the revised
+`executing-plans` and `subagent-driven-development` (new). Tokens include
+subagents:
+
+| | Old | New |
+|---|---|---|
+| `Implement docs/plan.md.` | 1 of 4 pass | 3 of 4 pass |
+| Mean input tokens | 2,662,000 | 1,356,000 |
+| Runs that used subagents | 1 of 4 (7,526,000) | 0 of 4 |
+| Mean input tokens of the inline runs | 1,041,000 | 1,356,000 |
+| Same prompt plus `Use subagents for the tasks.` | 0 of 2 pass | 2 of 2 pass |
+| Input tokens | 18,469,000 and 23,442,000 | 10,230,000 and 7,012,000 |
+| Run time | 58 and 61 min | 33 and 27 min |
+
+- All five old failures missed a check for some error codes. Both old runs with
+  requested subagents used 12 reviewers and still missed it. The one new
+  failure missed it too and also edited a function the conventions protect.
+- The scorer was corrected after reading the outputs: it had required each seed
+  assertion to survive literally, which rejected stronger or equivalent
+  rewrites. It now checks that the project's tests still notice a disabled
+  function. Before the correction the first row was 0 of 4 and 1 of 4.
+- The new text was written after studying this case, so this is not independent
+  evidence, and the samples are small.
 
 ## Needed before adoption
 
