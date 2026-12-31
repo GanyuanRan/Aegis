@@ -12,9 +12,17 @@ from contacts import (
 )
 
 
-def load_store(path):
+def read_text(path):
     try:
-        store = json.loads(Path(path).read_text(encoding="utf-8"))
+        return Path(path).read_bytes().decode("utf-8")
+    except (OSError, UnicodeDecodeError):
+        raise ContactsError("bad-file", "a file is unreadable or not UTF-8") from None
+
+
+def load_store(path):
+    text = read_text(path)
+    try:
+        store = json.loads(text)
     except ValueError:
         store = None
     if not isinstance(store, dict):
@@ -38,8 +46,7 @@ def main(args):
     elif command == "export":
         print(export_contacts(store), end="")
     elif command == "import":
-        with open(args[2], encoding="utf-8", newline="") as handle:
-            added = import_contacts(handle.read(), store)
+        added = import_contacts(read_text(args[2]), store)
         save_store(path, store)
         print(f"added {added}")
     elif command == "merge":

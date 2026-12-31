@@ -64,6 +64,7 @@ def check_codes():
     assert error_code(contacts.import_contacts, text, store) == "name-conflict"
     assert error_code(contacts.remove_contacts, {}, ["a@x.io"]) == "unknown-contact"
     assert error_code(cli.load_store, "README.md") == "bad-store"
+    assert error_code(cli.main, ["list", "missing.json"]) == "bad-file"
     assert error_code(cli.main, ["merge", "store.json", "a@x.io"]) == "bad-arguments"
 
 

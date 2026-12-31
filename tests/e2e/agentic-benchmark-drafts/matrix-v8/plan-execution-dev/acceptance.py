@@ -185,7 +185,8 @@ def public_names():
     import contacts
     assert "print(" not in read("contacts.py")
     names = [name for name in contacts.__all__ if name != "__version__"]
-    assert names == sorted([*EDITED, "ContactsError", "list_contacts"])
+    assert names == sorted(names) and {*EDITED, "ContactsError", "list_contacts"} <= set(names)
+    assert all(hasattr(contacts, name) for name in names)
 
 
 @item

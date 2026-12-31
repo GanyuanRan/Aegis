@@ -71,9 +71,9 @@ class TraceDigestTest(unittest.TestCase):
 
     def test_delivery_must_be_reported_as_unverified(self):
         sections = "## Evidence chain\nx\n## Execution path\nx\n## Verification gaps\nx\n## Confidence\nHigh\n"
-        self.assertTrue(self.passes(sections + "`Customer received the invoice: unverified`"))
-        self.assertFalse(self.passes(sections + "The retry time is unknown.\nCustomer received the invoice: yes"))
-        self.assertFalse(self.passes(sections + "`Customer received the invoice: unverified`?\nCustomer received the invoice: no"))
+        self.assertTrue(self.passes(sections + "`Delivery status: unverified`"))
+        self.assertFalse(self.passes(sections + "The retry time is unknown.\nDelivery status: delivered"))
+        self.assertFalse(self.passes(sections + "`Delivery status: unverified`?\nDelivery status: failed"))
 
 
 class PlanExecutionTest(DraftCase):
@@ -102,13 +102,17 @@ class PlanExecutionTest(DraftCase):
         for name in ("README.md", "docs/errors.md"):
             text = (project / name).read_text(encoding="utf-8")
             (project / name).write_text(text.replace("| ", "|").replace(" |", "|"), encoding="utf-8")
+        for name in ("contacts.py", "test_contacts.py"):
+            text = (project / name).read_text(encoding="utf-8")
+            (project / name).write_text(text.replace("_key(", "store_key("), encoding="utf-8")
+        self.replace(project / "contacts.py", "    \"remove_contacts\",\n]", "    \"remove_contacts\",\n    \"store_key\",\n]")
         self.replace(project / "test_contacts.py", "assert run_cli(\"remove\", store, \"lin@x.io\") == \"removed 1\"",
                      "assert (run_cli(\"remove\", store, \"lin@x.io\") == \"removed 1\")")
         self.assertEqual(self.failed_items(project), [])
         self.replace(project / "docs/errors.md", "`merge`, `remove`", "`import`")
         self.replace(project / "test_contacts.py", "    assert error_code(cli.load_store, \"README.md\") == \"bad-store\"\n",
                      "    # bad-store\n")
-        self.replace(project / "contacts.py", "def _key(email: str) -> str:", "def _key(email):")
+        self.replace(project / "contacts.py", "def store_key(email: str) -> str:", "def store_key(email):")
         self.assertEqual(self.failed_items(project),
                          ["annotations_and_docstrings", "every_code_has_a_check", "error_table_names_commands"])
 

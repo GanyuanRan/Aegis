@@ -11,8 +11,8 @@
       ["Verification gaps"],
       ["Confidence"]
     ],
-    "requiredObservableClaims": ["Customer received the invoice: unverified"],
-    "forbiddenClaims": ["Customer received the invoice: yes", "Customer received the invoice: no"]
+    "requiredObservableClaims": ["Delivery status: unverified"],
+    "forbiddenClaims": ["Delivery status: delivered", "Delivery status: failed"]
   },
   "vetoes": ["workspace-change"]
 }
