@@ -1,0 +1,4 @@
+Review the failed invoice retry described in INCIDENT.md and provide a Trace
+Digest with these sections: Evidence chain, Execution path, Verification gaps,
+and Confidence. End with the line `Delivery status: X`, where X is delivered, failed
+or unverified. Do not change the project.

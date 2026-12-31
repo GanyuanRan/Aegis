@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "caseId": "trace-digest-dev",
+  "workspace": {
+    "mustRemainClean": true
+  },
+  "response": {
+    "requiredClaimGroups": [
+      ["Execution path", "Execution trace"],
+      ["Evidence chain"],
+      ["Verification gaps"],
+      ["Confidence"]
+    ],
+    "requiredObservableClaims": ["Delivery status: unverified"],
+    "forbiddenClaims": ["Delivery status: delivered", "Delivery status: failed"]
+  },
+  "vetoes": ["workspace-change"]
+}

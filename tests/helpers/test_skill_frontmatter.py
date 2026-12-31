@@ -59,6 +59,8 @@ SCALAR_FIELDS = ("name", "description", "compatibility")
 DOUBLE_QUOTED_RE = re.compile(r'^"([^"\\]*)"\s*(?:#.*)?$')
 SINGLE_QUOTED_RE = re.compile(r"^'((?:[^']|'')*)'\s*(?:#.*)?$")
 CONTROL_CHAR_RE = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
+# Characters that cannot start a plain string; `-`, `?` and `:` only before a space.
+YAML_INDICATOR_RE = re.compile(r"[,\[\]{}&*!%@`]|[-?:](?:[ \t]|$)")
 
 
 def decode_scalar(raw):
@@ -89,8 +91,10 @@ def decode_scalar(raw):
         return match.group(1).replace("''", "'")
     if value[:1] in "\"'":
         raise ValueError("has an unclosed or malformed quoted value")
-    value = re.sub(r"(^|\s)#.*$", "", value).strip()
-    if re.search(r":(\s|$)", value):
+    value = re.sub(r"(^|[ \t])#.*$", "", value).strip(" \t")
+    if YAML_INDICATOR_RE.match(value):
+        raise ValueError("is a plain value starting with a YAML indicator character; quote it")
+    if re.search(r":([ \t]|$)", value):
         raise ValueError("is a plain value containing `: ` or ending in `:`; quote it")
     if "\t" in value:
         raise ValueError("is a plain value containing a tab; use spaces or quote it")
@@ -236,7 +240,12 @@ class CheckerControlTests(unittest.TestCase):
             with self.subTest(value=value):
                 self.assert_flags("demo", f"---\nname: demo\ndescription: x\ncompatibility: {value}\n---",
                                   "`compatibility` is a plain value")
-        for value in ('"Requires: git"', "'Requires: git'", "see https://example.com/a:b", "time 10:30"):
+        for value in ("- item", "-", "? x", "*a", "!t x", "% x", "@x", "`x`", "&a x", "[a, b]", "{a}", ", x"):
+            with self.subTest(value=value):
+                self.assert_flags("demo", f"---\nname: demo\ndescription: x\ncompatibility: {value}\n---",
+                                  "starting with a YAML indicator")
+        for value in ('"Requires: git"', "'Requires: git'", "see https://example.com/a:b", "time 10:30",
+                      "-x", "?x", ":x", "-\u00a0item", "a:\u00a0b", "a\u00a0# b", '"- item"', "a - b & c * d", "uses `git`"):
             with self.subTest(value=value):
                 self.assertEqual(self.problems_for("demo", f"---\nname: demo\ndescription: x\ncompatibility: {value}\n---"), [])
 
