@@ -97,9 +97,21 @@ echo ""
 # Test 6: Verify findings are fixed
 echo "Test 6: Handling review findings..."
 
-output=$(run_claude "In subagent-driven-development, Critical findings were fixed and the fix changed neither the design nor a contract. Is a second review dispatched? Answer with exactly one of these words: SECOND_REVIEW, NO_SECOND_REVIEW, FINDINGS_MAY_STAY_OPEN." 30)
+output=$(run_claude "In subagent-driven-development, Critical findings were fixed and the fix changed neither the design nor a contract. Is a second review dispatched? Answer with exactly one of these words: NO_SECOND_REVIEW, REVIEW_AGAIN." 30)
 
 if assert_contains "$output" "NO_SECOND_REVIEW" "No second review for a contained fix"; then
+    : # pass
+else
+    exit 1
+fi
+
+echo ""
+
+# Test 6b: Verify findings cannot stay open
+output=$(run_claude "In subagent-driven-development, may an Important review finding stay open at completion? Answer with exactly one of these words: MUST_FIX, MAY_STAY_OPEN." 30)
+
+if assert_contains "$output" "MUST_FIX" "Important findings are fixed" &&
+   assert_not_contains "$output" "MAY_STAY_OPEN" "Important findings do not stay open"; then
     : # pass
 else
     exit 1

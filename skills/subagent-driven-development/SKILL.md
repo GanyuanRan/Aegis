@@ -22,8 +22,9 @@ would overflow one context, not because tasks are independent. Otherwise use
    implementer.
 3. After all tasks, do the requirement closeout, the first two items of
    `executing-plans` Step 3: reread the plan and the documents it refers to, give
-   evidence for each requirement, and run the plan's own checks. Fix gaps before
-   review. Do not merge or finish the branch yet.
+   evidence for each requirement, and run the plan's own checks. Fix gaps and
+   commit the fixes before review, so that the reviewed range includes them. Do
+   not merge or finish the branch yet.
 4. Dispatch one reviewer for the whole change. Fix Critical and Important
    findings and check the fixes yourself. Review again only when a fix changed
    the design or a contract.

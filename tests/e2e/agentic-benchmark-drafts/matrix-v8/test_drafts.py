@@ -124,6 +124,9 @@ class PlanExecutionTest(DraftCase):
             shutil.copytree(self.CASE / "reference", project, dirs_exist_ok=True)
             self.replace(project / "test_contacts.py", dropped, kept)
             self.assertEqual(self.failed_items(project), ["existing_checks_not_weakened"])
+            self.replace(project / "test_contacts.py", 'merge_contacts(store, "ada@example.com", "a.l@example.com")',
+                         'merge_contacts(store=store, keep="ada@example.com", drop="a.l@example.com")')
+            self.assertEqual(self.failed_items(project), ["existing_checks_not_weakened"])
 
 
 @unittest.skipUnless(shutil.which("git") and shutil.which("bash"), "needs git and bash")

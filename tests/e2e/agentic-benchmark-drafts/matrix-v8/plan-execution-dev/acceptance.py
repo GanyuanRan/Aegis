@@ -218,16 +218,18 @@ LOSE_RESULT = """
 _real_{name} = {name}
 
 
-def {name}(*args):
-    _real_{name}(*args)
+def {name}(*args, **kwargs):
+    _real_{name}(*args, **kwargs)
 """
 LOSE_CHANGE = """
 
 _real_{name} = {name}
 
 
-def {name}(*args):
-    return _real_{name}(*(dict(arg) if isinstance(arg, dict) else arg for arg in args))
+def {name}(*args, **kwargs):
+    def copy(value):
+        return dict(value) if isinstance(value, dict) else value
+    return _real_{name}(*map(copy, args), **dict((key, copy(value)) for key, value in kwargs.items()))
 """
 # The remove command prints its result, but the store file keeps its old content.
 LOSE_FILE = """
