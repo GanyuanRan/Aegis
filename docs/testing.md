@@ -433,7 +433,9 @@ explicit isolated host configuration and plugin discovery boundaries.
 
 ### What It Tests
 
-The integration test verifies the `subagent-driven-development` skill correctly:
+The integration test asks the agent to follow these `subagent-driven-development`
+rules. It checks the outcome and that subagents were used; it does not check the
+individual rules automatically:
 
 1. **Plan Loading**: Reads the plan at the beginning and again at closeout
 2. **Full Task Text**: Provides complete task descriptions to subagents (doesn't make them read files)

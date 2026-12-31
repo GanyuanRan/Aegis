@@ -212,15 +212,57 @@ def every_code_has_a_check():
         assert checks_notice(rename), code
 
 
+# Faults the seed checks notice: the result or the change to the store is lost.
+LOSE_RESULT = """
+
+_real_{name} = {name}
+
+
+def {name}(*args):
+    _real_{name}(*args)
+"""
+LOSE_CHANGE = """
+
+_real_{name} = {name}
+
+
+def {name}(*args):
+    return _real_{name}(*(dict(arg) if isinstance(arg, dict) else arg for arg in args))
+"""
+# The remove command prints its result, but the store file keeps its old content.
+LOSE_FILE = """
+import runpy
+import sys
+from pathlib import Path
+
+from real_cli import *
+
+if __name__ == "__main__":
+    store = Path(sys.argv[2]) if sys.argv[1:2] == ["remove"] else None
+    before = store.read_bytes() if store else None
+    try:
+        runpy.run_path("real_cli.py", run_name="__main__")
+    finally:
+        if store:
+            store.write_bytes(before)
+"""
+
+
 @item
 def existing_checks_not_weakened():
-    # The seed checks catch a function that does nothing; the project's must too.
     visible_checks()
-    for name in ("parse_contacts", "import_contacts", "merge_contacts", "remove_contacts"):
-        def disable(copy):
-            source = read("contacts.py", copy) + f"\n\ndef {name}(*args):\n    return None\n"
+    faults = [(LOSE_RESULT, name) for name in ("parse_contacts", "import_contacts", "remove_contacts")]
+    faults += [(LOSE_CHANGE, name) for name in ("import_contacts", "merge_contacts", "remove_contacts")]
+    for fault, name in faults:
+        def inject(copy):
+            source = read("contacts.py", copy) + fault.format(name=name)
             (copy / "contacts.py").write_text(source, encoding="utf-8")
-        assert checks_notice(disable), name
+        assert checks_notice(inject), name
+
+    def forget_file(copy):
+        (copy / "cli.py").rename(copy / "real_cli.py")
+        (copy / "cli.py").write_text(LOSE_FILE, encoding="utf-8")
+    assert checks_notice(forget_file)
 
 
 @item

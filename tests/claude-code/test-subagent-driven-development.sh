@@ -31,9 +31,10 @@ echo ""
 # Test 2: Verify the review happens once, after all tasks
 echo "Test 2: Review timing..."
 
-output=$(run_claude "In the subagent-driven-development skill, when is the reviewer subagent dispatched by default: after each task, or after all tasks?" 30)
+output=$(run_claude "In the subagent-driven-development skill, when is the reviewer subagent dispatched by default? Answer with exactly one of these words: EACH_TASK, ALL_TASKS, BOTH." 30)
 
-if assert_contains "$output" "after all\|all tasks\|whole change" "Reviews once after all tasks"; then
+if assert_contains "$output" "ALL_TASKS" "Reviews once after all tasks" &&
+   assert_not_contains "$output" "EACH_TASK\|BOTH" "No review after each task"; then
     : # pass
 else
     exit 1
@@ -63,15 +64,10 @@ echo ""
 # Test 4: Verify the plan is read at the start and reread at closeout
 echo "Test 4: Plan reading..."
 
-output=$(run_claude "In subagent-driven-development, when does the controller read the plan file, and when does it read it again?" 30)
+output=$(run_claude "In subagent-driven-development, when does the controller read the plan file? Answer with exactly one of these words: START_ONLY, CLOSEOUT_ONLY, START_AND_CLOSEOUT." 30)
 
-if assert_contains "$output" "closeout\|after all\|before.*review\|end" "Rereads plan at closeout"; then
-    : # pass
-else
-    exit 1
-fi
-
-if assert_contains "$output" "Step 1\|beginning\|start\|Load Plan" "Read at beginning"; then
+if assert_contains "$output" "START_AND_CLOSEOUT" "Reads the plan at the start and again at closeout" &&
+   assert_not_contains "$output" "START_ONLY\|CLOSEOUT_ONLY" "Neither read is skipped"; then
     : # pass
 else
     exit 1
@@ -101,15 +97,9 @@ echo ""
 # Test 6: Verify findings are fixed
 echo "Test 6: Handling review findings..."
 
-output=$(run_claude "In subagent-driven-development, what happens to Critical and Important review findings, and when is a second review needed?" 30)
+output=$(run_claude "In subagent-driven-development, Critical findings were fixed and the fix changed neither the design nor a contract. Is a second review dispatched? Answer with exactly one of these words: SECOND_REVIEW, NO_SECOND_REVIEW, FINDINGS_MAY_STAY_OPEN." 30)
 
-if assert_contains "$output" "design\|contract" "Second review only for design or contract changes"; then
-    : # pass
-else
-    exit 1
-fi
-
-if assert_contains "$output" "[Ff]ix" "Findings are fixed"; then
+if assert_contains "$output" "NO_SECOND_REVIEW" "No second review for a contained fix"; then
     : # pass
 else
     exit 1

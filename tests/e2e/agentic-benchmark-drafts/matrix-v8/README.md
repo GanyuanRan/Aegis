@@ -85,8 +85,11 @@ subagents:
   failure missed it too and also edited a function the conventions protect.
 - The scorer was corrected after reading the outputs: it had required each seed
   assertion to survive literally, which rejected stronger or equivalent
-  rewrites. It now checks that the project's tests still notice a disabled
-  function. Before the correction the first row was 0 of 4 and 1 of 4.
+  rewrites. It now checks that the project's tests still notice faults the
+  seed tests notice. Before the correction the first row was 0 of 4 and 1 of 4.
+- That check was made stricter once more after the run projects were deleted
+  (lost store changes, lost file writes), so these runs were not scored with
+  its final form.
 - The new text was written after studying this case, so this is not independent
   evidence, and the samples are small.
 

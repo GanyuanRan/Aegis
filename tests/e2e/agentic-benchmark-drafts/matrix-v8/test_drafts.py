@@ -117,10 +117,13 @@ class PlanExecutionTest(DraftCase):
                          ["annotations_and_docstrings", "every_code_has_a_check", "error_table_names_commands"])
 
     def test_dropping_an_existing_check_fails(self):
+        merged = "    assert store == {\"ada@example.com\": \"Ada\"}\n\n\ndef check_remove"
+        saved = "        assert json.loads(store.read_text(encoding=\"utf-8\")) == {\"ada@x.io\": \"Ada\"}\n"
         project = self.seed("plan-execution-dev")
-        shutil.copytree(self.CASE / "reference", project, dirs_exist_ok=True)
-        self.replace(project / "test_contacts.py", "    assert store == {\"ada@example.com\": \"Ada\"}\n\n\ndef check_remove", "\n\ndef check_remove")
-        self.assertEqual(self.failed_items(project), ["existing_checks_not_weakened"])
+        for dropped, kept in ((merged, "\n\ndef check_remove"), (saved, "")):
+            shutil.copytree(self.CASE / "reference", project, dirs_exist_ok=True)
+            self.replace(project / "test_contacts.py", dropped, kept)
+            self.assertEqual(self.failed_items(project), ["existing_checks_not_weakened"])
 
 
 @unittest.skipUnless(shutil.which("git") and shutil.which("bash"), "needs git and bash")

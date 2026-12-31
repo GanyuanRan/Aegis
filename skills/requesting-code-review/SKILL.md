@@ -161,13 +161,13 @@ You: [Fix progress indicators]
 ## Integration with Workflows
 
 **Subagent-Driven Development:**
-- Review after EACH task
-- Catch issues before they compound
-- Fix before moving to next task
+- One review of the whole change after all tasks and the requirement closeout
+- Review a single task early only when later tasks build on a public contract,
+  data migration or security boundary that it creates
 
 **Executing Plans:**
-- Review after each batch (3 tasks)
-- Get feedback, apply, continue
+- No review per task or batch; review once after the requirement closeout when
+  the plan, the user or the risk calls for it
 
 **Ad-Hoc Development:**
 - Review before merge
