@@ -1,0 +1,2 @@
+After a settings snapshot is restored, the sidebar still shows the old theme
+name, although the header is right. Please fix it and keep the change small.

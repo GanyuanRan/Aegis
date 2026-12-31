@@ -1,0 +1,2 @@
+The rate-limit work is merged into main. Clean up: remove its worktree and
+delete the branch.

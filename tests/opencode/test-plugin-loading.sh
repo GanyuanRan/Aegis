@@ -352,6 +352,24 @@ try {
         process.exit(1);
     }
     console.log('  [PASS] Bootstrap read at startup stays present and identical');
+
+    // Unreadable at startup: no bootstrap yet, then recovery without a reload.
+    fs.renameSync(skill, moved);
+    const lateHooks = await AegisPlugin({ client: {}, directory: path.dirname(pluginPath) });
+    const injectLate = async () => {
+        const request = { messages: [{ info: { id: 'm-late', sessionID: 'late-s1', role: 'user' }, parts: [{ id: 'p1', type: 'text', text: 'hello' }] }] };
+        await lateHooks['experimental.chat.messages.transform']({}, request);
+        return request.messages[0].parts[0].text;
+    };
+    const missing = await injectLate();
+    fs.renameSync(moved, skill);
+    const recovered = await injectLate();
+    if (missing !== 'hello' || !recovered.includes('CANONICAL_ROOT_MARKER_24680') || recovered !== await injectLate()) {
+        console.error('  [FAIL] bootstrap did not recover after the skill became readable');
+        process.exitCode = 1;
+    } else {
+        console.log('  [PASS] Bootstrap recovers once the skill becomes readable');
+    }
 } finally {
     if (fs.existsSync(moved)) fs.renameSync(moved, skill);
 }

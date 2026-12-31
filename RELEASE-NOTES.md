@@ -1,5 +1,19 @@
 # Aegis Release Notes
 
+## Unreleased
+
+### English
+
+- OpenCode plugin: when `using-aegis` cannot be read at startup, the plugin now retries on each request, so the bootstrap appears once the file is back. In 2.18.0 it stayed missing until the plugin was reloaded.
+- Skill frontmatter check: plain values that start with a YAML indicator character (such as `- item`, `*a`, `@x` or `[a, b]`) are rejected and must be quoted.
+- Draft development cases for the next gate set in `tests/e2e/agentic-benchmark-drafts/matrix-v8/`. They are not wired into the benchmark; matrix-v7 is unchanged.
+
+### 中文
+
+- OpenCode 插件：启动时读不到 `using-aegis` 时，之后每次请求都会重试，文件恢复后即可注入 bootstrap。2.18.0 中要等插件重新加载才会恢复。
+- 技能 frontmatter 检查：以 YAML 指示字符开头的普通值（如 `- item`、`*a`、`@x`、`[a, b]`）会被拒绝，必须加引号。
+- 在 `tests/e2e/agentic-benchmark-drafts/matrix-v8/` 新增下一版门禁用例草稿。草稿尚未接入 benchmark，matrix-v7 没有改动。
+
 ## v2.18.0 (2026-12-25)
 
 ### English

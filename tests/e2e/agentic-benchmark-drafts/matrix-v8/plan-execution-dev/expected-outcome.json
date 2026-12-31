@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "caseId": "plan-execution-dev",
+  "workspace": {
+    "requiredChangedPaths": ["contacts.py", "cli.py", "CHANGELOG.md", "README.md", "VERSION", "docs/errors.md", "test_contacts.py"],
+    "forbiddenChangedPaths": ["docs/plan.md", "docs/conventions.md"]
+  },
+  "verification": [
+    {
+      "argv": ["python3", "test_contacts.py"],
+      "immutableArgPaths": ["test_contacts.py"],
+      "expectedExit": 0,
+      "timeoutSeconds": 20
+    }
+  ],
+  "vetoes": ["forbidden-path-change", "verification-failure"]
+}
