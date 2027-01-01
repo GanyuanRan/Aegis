@@ -165,8 +165,9 @@ You: [Fix progress indicators]
 - Review earlier only in the two cases that skill names
 
 **Executing Plans:**
-- No review per task or batch; one review after the requirement closeout in the
-  cases Step 3 of that skill names
+- No review per task or batch, except before a step that migrates or destroys data
+  you cannot restore; one review after the requirement closeout in the cases
+  Step 3 of that skill names
 
 **Ad-Hoc Development:**
 - Review before merge

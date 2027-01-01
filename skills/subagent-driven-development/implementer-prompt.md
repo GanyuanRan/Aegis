@@ -84,6 +84,8 @@ Task tool (general-purpose):
     no work. You will not be penalized for escalating.
 
     **STOP and escalate when:**
+    - A step would migrate or destroy data that cannot be restored: prepare it, do
+      not run it, and report BLOCKED until the coordinator confirms its review
     - The task requires architectural decisions with multiple valid approaches
     - You need to understand code beyond what was provided and can't find clarity
     - You feel uncertain about whether your approach is correct

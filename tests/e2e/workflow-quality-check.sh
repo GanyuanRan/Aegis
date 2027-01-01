@@ -1506,7 +1506,10 @@ assert_contains_all "skills/executing-plans/SKILL.md" \
     "requesting-code-review" "alters an existing public contract" "security boundary, or migrates data" "review before it runs"
 assert_contains_all "skills/subagent-driven-development/SKILL.md" \
     "early review covers changed contracts and irreversible data steps" \
-    "creates or changes a public contract or security boundary" "data you cannot restore"
+    "creates or changes a public contract or security boundary" "data you cannot restore" "prepare the step, stop and report"
+assert_contains_all "skills/subagent-driven-development/implementer-prompt.md" \
+    "implementer never runs an irreversible data step before its review" \
+    "migrate or destroy data that cannot be restored" "not run it"
 assert_contains_all "skills/executing-plans/SKILL.md" \
     "plan execution separates branch history from worktree checkout" \
     "Reuse the current branch unless" "independent history" "worktree still requires"

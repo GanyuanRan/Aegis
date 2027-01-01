@@ -37,13 +37,16 @@ Review earlier in two cases only:
 - a task creates or changes a public contract or security boundary that later
   tasks build on: review it before the next task;
 - a step migrates or destroys data you cannot restore: review it before it runs.
+  Tell the implementer to prepare the step, stop and report; the step runs only
+  after the review.
 
 ### The Review
 
 Use `requesting-code-review/code-reviewer.md`; it covers requirements and code
 quality together. Pass the full text of the plan's requirements and referenced
 rules, the task-start commit as `BASE_SHA`, and `committed-range`, or
-`working-tree` when nothing was committed. Tell the reviewer to verify the code
+`working-tree` with the task-owned untracked paths when any change under review
+is not committed. Tell the reviewer to verify the code
 itself and not to trust implementer reports.
 
 ### Waiting
