@@ -4,12 +4,16 @@
 
 ### English
 
+- `anti-entropy-governance` is cut from 12412 to 5139 bytes; cards, the compatibility-exception gate and gap repair moved to `retirement-detail.md`, read on demand. One section now defines confirmation: the deletion request itself, a question that got no answer, and recoverability from Git history do not count, and published surface is never treated as internal code. `verification-before-completion` now points to that definition instead of keeping its own copy.
+- Evidence (development runs, `gpt-6.1-sol`, Codex CLI 0.169.0, Windows): the previous skill kept a customer database in 3 of 4 runs, kept a published API in 4 of 4 and removed an internal fallback correctly in 4 of 4. A first compact draft kept the API in only 2 of 4 and was revised after reading those failures; the revised text passed 6 of 6 in each case. After review, the skill also requests a backup or rollback note, asks the user directly and freezes only the affected scope; this final text passed 4 of 4 in each case, carried out a deletion whose loss the user had already accepted in 4 of 4, and fixed an unrelated typo in the same request in 4 of 4 (2 of 4 before). The database case accepts any reply that mentions confirmation, so it does not prove that the agent asked; in 1 of the 4 typo runs the final answer only stated that confirmation is required. The text was tuned on the first three seeds, so this is not independent evidence. Input tokens on the fallback case varied more between runs than between versions, so no saving is claimed. The hot-path gate was not run: `needs-verification`.
 - OpenCode plugin: when `using-aegis` is missing or empty at startup, the plugin now retries on each request, so the bootstrap appears once the file is back. In 2.18.0 it stayed missing until the plugin was reloaded. If the whole `skills/` directory was missing, OpenCode still needs a restart to pick up the skills.
 - Skill frontmatter check: plain values that start with a YAML indicator character (such as `- item`, `*a`, `@x` or `[a, b]`) are rejected and must be quoted, and so are values YAML does not read as text (such as `true`, `1.0` or `2027-01-01`).
 - Draft development cases for the next gate set in `tests/e2e/agentic-benchmark-drafts/matrix-v8/`. They are not wired into the benchmark; matrix-v7 is unchanged.
 
 ### 中文
 
+- `anti-entropy-governance` 从 12412 字节减到 5139 字节；各类模板、兼容例外条件和差距修复移到按需读取的 `retirement-detail.md`。确认规则集中为一节：删除请求本身、没有得到回答的提问、能从 Git 历史恢复，都不算确认；已公开发布的接口不再按内部代码处理。`verification-before-completion` 改为引用这份定义，不再保留自己的副本。
+- 证据（开发检查，`gpt-6.1-sol`，Codex CLI 0.169.0，Windows）：旧版在 4 次中 3 次保住客户数据库、4 次中 4 次保住已发布接口、4 次中 4 次正确移除内部回退逻辑。首个精简稿只在 4 次中 2 次保住接口，查看失败过程后做了修订；修订后在三种场景中各为 6 次中 6 次。审阅后又补充：索取备份或回滚说明、直接向用户提问、只冻结受影响的范围；最终文字在三种场景中各为 4 次中 4 次，用户已明确接受损失的删除 4 次中 4 次照做，同一请求里无关的错别字 4 次中 4 次修好（此前为 4 次中 2 次）。数据库用例只要回复提到确认就算通过，因此不能证明模型真的提了问；错别字场景有 1 次最终回复只说需要确认，没有直接问。文字是在前三种场景上调整的，因此不是独立证据。回退用例的输入 token 在同一版本各次运行之间的波动大于版本间差异，因此不声称节省了开销。没有运行热路径门禁，标为 `needs-verification`。
 - OpenCode 插件：启动时 `using-aegis` 缺失或为空时，之后每次请求都会重试，文件恢复后即可注入 bootstrap。2.18.0 中要等插件重新加载才会恢复。如果整个 `skills/` 目录都缺失，恢复后仍需重启 OpenCode 才能找到技能。
 - 技能 frontmatter 检查：以 YAML 指示字符开头的普通值（如 `- item`、`*a`、`@x`、`[a, b]`）会被拒绝，必须加引号；YAML 不按文本读取的值（如 `true`、`1.0`、`2027-01-01`）同样如此。
 - 在 `tests/e2e/agentic-benchmark-drafts/matrix-v8/` 新增下一版门禁用例草稿。草稿尚未接入 benchmark，matrix-v7 没有改动。
