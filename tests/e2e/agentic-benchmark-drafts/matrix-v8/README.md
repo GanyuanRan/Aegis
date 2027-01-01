@@ -93,6 +93,21 @@ subagents:
 - The new text was written after studying this case, so this is not independent
   evidence, and the samples are small.
 
+2027-01-01, the plan skills after review of PR #138, same case, final scorer:
+
+| | Passed | Input tokens |
+|---|---|---|
+| Plain prompt | 3 of 4 | 468,000, 613,000, 1,161,000 and 2,495,000 |
+| Subagents requested | 1 of 2 | 7,056,000 and 11,142,000 |
+
+- A fifth plain run lost its model connection before editing anything and was
+  replaced.
+- The failed plain run missed the error-code checks again. It was also the only
+  one that requested a review; the reviewer found a real decoding bug, but not
+  the missing checks.
+- The failed subagent run named the commands for `bad-store` in a sentence under
+  the table. The scorer reads only the table; by meaning that run is correct.
+
 ## Needed before adoption
 
 - Runner: `plan-execution-dev` needs a hidden verifier (`acceptance.py`); the
