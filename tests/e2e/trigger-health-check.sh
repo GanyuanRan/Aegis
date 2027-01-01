@@ -157,7 +157,7 @@ assert_contains "skills/brainstorming/SKILL.md" "## Design Ready And Design Comp
     "brainstorming defines readiness and handoff conditions"
 assert_contains "skills/systematic-debugging/SKILL.md" '`anti-entropy-governance`' \
     "debugging keeps the anti-entropy composition hook for delete-vs-retain decisions"
-assert_contains "skills/anti-entropy-governance/SKILL.md" "## Gap Taxonomy" \
+assert_contains "skills/anti-entropy-governance/retirement-detail.md" "## Gap Taxonomy" \
     "anti-entropy keeps the gap taxonomy for post-retirement repair"
 assert_contains "skills/anti-entropy-governance/SKILL.md" "Auto-Compose Boundary" \
     "anti-entropy keeps its composition-only boundary"
