@@ -62,7 +62,8 @@ CONTROL_CHAR_RE = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
 # Characters that cannot start a plain string; `-`, `?` and `:` only before a space.
 YAML_INDICATOR_RE = re.compile(r"[,\[\]{}&*!%@`]|[-?:](?:[ \t]|$)")
 # Plain values that YAML 1.1 loaders such as PyYAML read as null, boolean,
-# number, date, merge key or default value instead of text.
+# number, date, merge key or default value instead of text. The last line adds
+# the numbers of the YAML 1.2 core schema, such as 1e3 and 0o77.
 YAML_NON_TEXT_RE = re.compile(r"""
     ~ | null | Null | NULL | = | <<
   | yes | Yes | YES | no | No | NO | true | True | TRUE | false | False | FALSE
@@ -74,6 +75,7 @@ YAML_NON_TEXT_RE = re.compile(r"""
   | [0-9]{4}-[0-9]{2}-[0-9]{2}
   | [0-9]{4}-[0-9]{1,2}-[0-9]{1,2}(?:[Tt]|[ \t]+)[0-9]{1,2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]*)?
     (?:[ \t]*(?:Z|[-+][0-9]{1,2}(?::[0-9]{2})?))?
+  | [-+]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][-+]?[0-9]+)? | 0o[0-7]+
 """, re.X)
 
 
@@ -260,7 +262,8 @@ class CheckerControlTests(unittest.TestCase):
             with self.subTest(value=value):
                 self.assert_flags("demo", f"---\nname: demo\ndescription: x\ncompatibility: {value}\n---",
                                   "starting with a YAML indicator")
-        for value in ("true", "No", "off", "null", "~", "123", "0x1f", "1.0", "1:30", "2027-01-01", "=", "<<"):
+        for value in ("true", "No", "off", "null", "~", "123", "0x1f", "1.0", "1:30", "2027-01-01", "=", "<<",
+                      "1e3", "1.0e3", "-.5e3", "0o77", "09"):
             with self.subTest(value=value):
                 self.assert_flags("demo", f"---\nname: demo\ndescription: x\ncompatibility: {value}\n---",
                                   "does not read as text")
