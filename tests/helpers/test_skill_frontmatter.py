@@ -51,16 +51,30 @@ def parse_frontmatter(text):
         key = head.strip()
         if key in fields:
             raise ValueError(f"duplicate frontmatter key: {key}")
-        fields[key] = value.strip()
+        fields[key] = value.strip(" ")
     return fields
 
 
 SCALAR_FIELDS = ("name", "description", "compatibility")
-DOUBLE_QUOTED_RE = re.compile(r'^"([^"\\]*)"\s*(?:#.*)?$')
-SINGLE_QUOTED_RE = re.compile(r"^'((?:[^']|'')*)'\s*(?:#.*)?$")
+DOUBLE_QUOTED_RE = re.compile(r'^"([^"\\]*)" *(?:#.*)?$')
+SINGLE_QUOTED_RE = re.compile(r"^'((?:[^']|'')*)' *(?:#.*)?$")
 CONTROL_CHAR_RE = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
 # Characters that cannot start a plain string; `-`, `?` and `:` only before a space.
 YAML_INDICATOR_RE = re.compile(r"[,\[\]{}&*!%@`]|[-?:](?:[ \t]|$)")
+# Plain values that YAML 1.1 loaders such as PyYAML read as null, boolean,
+# number, date, merge key or default value instead of text.
+YAML_NON_TEXT_RE = re.compile(r"""
+    ~ | null | Null | NULL | = | <<
+  | yes | Yes | YES | no | No | NO | true | True | TRUE | false | False | FALSE
+  | on | On | ON | off | Off | OFF
+  | [-+]?0b[0-1_]+ | [-+]?0[0-7_]+ | [-+]?(?:0|[1-9][0-9_]*) | [-+]?0x[0-9a-fA-F_]+
+  | [-+]?[1-9][0-9_]*(?::[0-5]?[0-9])+
+  | [-+]?[0-9][0-9_]*\.[0-9_]*(?:[eE][-+][0-9]+)? | \.[0-9][0-9_]*(?:[eE][-+][0-9]+)?
+  | [-+]?[0-9][0-9_]*(?::[0-5]?[0-9])+\.[0-9_]* | [-+]?\.(?:inf|Inf|INF) | \.(?:nan|NaN|NAN)
+  | [0-9]{4}-[0-9]{2}-[0-9]{2}
+  | [0-9]{4}-[0-9]{1,2}-[0-9]{1,2}(?:[Tt]|[ \t]+)[0-9]{1,2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]*)?
+    (?:[ \t]*(?:Z|[-+][0-9]{1,2}(?::[0-9]{2})?))?
+""", re.X)
 
 
 def decode_scalar(raw):
@@ -74,7 +88,7 @@ def decode_scalar(raw):
     """
     if "\n" in raw:
         raise ValueError("must be a single-line value")
-    value = raw.strip()
+    value = raw.strip(" ")
     if CONTROL_CHAR_RE.search(value):
         raise ValueError("contains a control character")
     if value[:1] in "|>" and value:
@@ -91,13 +105,15 @@ def decode_scalar(raw):
         return match.group(1).replace("''", "'")
     if value[:1] in "\"'":
         raise ValueError("has an unclosed or malformed quoted value")
-    value = re.sub(r"(^|[ \t])#.*$", "", value).strip(" \t")
+    value = re.sub(r"(^| )#.*$", "", value).strip(" ")
     if YAML_INDICATOR_RE.match(value):
         raise ValueError("is a plain value starting with a YAML indicator character; quote it")
     if re.search(r":([ \t]|$)", value):
         raise ValueError("is a plain value containing `: ` or ending in `:`; quote it")
     if "\t" in value:
         raise ValueError("is a plain value containing a tab; use spaces or quote it")
+    if YAML_NON_TEXT_RE.fullmatch(value):
+        raise ValueError("is a plain value that YAML does not read as text; quote it")
     return value
 
 
@@ -244,7 +260,14 @@ class CheckerControlTests(unittest.TestCase):
             with self.subTest(value=value):
                 self.assert_flags("demo", f"---\nname: demo\ndescription: x\ncompatibility: {value}\n---",
                                   "starting with a YAML indicator")
-        for value in ('"Requires: git"', "'Requires: git'", "see https://example.com/a:b", "time 10:30",
+        for value in ("true", "No", "off", "null", "~", "123", "0x1f", "1.0", "1:30", "2027-01-01", "=", "<<"):
+            with self.subTest(value=value):
+                self.assert_flags("demo", f"---\nname: demo\ndescription: x\ncompatibility: {value}\n---",
+                                  "does not read as text")
+                self.assertEqual(self.problems_for("demo", f"---\nname: demo\ndescription: x\ncompatibility: '{value}'\n---"), [])
+        self.assert_flags("demo", "---\nname: demo\ndescription: trailing\t\n---", "containing a tab")
+        for value in ("1.0 or later", "no network", "2027-01-01 or later", "v1",
+                      '"Requires: git"', "'Requires: git'", "see https://example.com/a:b", "time 10:30",
                       "-x", "?x", ":x", "-\u00a0item", "a:\u00a0b", "a\u00a0# b", '"- item"', "a - b & c * d", "uses `git`"):
             with self.subTest(value=value):
                 self.assertEqual(self.problems_for("demo", f"---\nname: demo\ndescription: x\ncompatibility: {value}\n---"), [])
