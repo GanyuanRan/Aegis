@@ -1286,11 +1286,16 @@ assert_contains "$verification_expanded" "Data Destruction Guard" \
     "verification skill preserves data destruction guard as triggered detail"
 assert_contains "$verification_expanded" "anti-entropy-governance" \
     "verification skill delegates anti-entropy decision surface"
-assert_contains "$verification_expanded" "Broad assent such as.*is not scoped confirmation" \
-    "verification skill rejects broad assent as destructive confirmation"
-assert_contains "$verification_expanded" "If scope changes, request fresh confirmation" \
-    "verification skill invalidates confirmation when destructive scope changes"
-assert_contains "$verification_expanded" "Until then, only read-only analysis" \
+assert_contains_all "$verification_expanded" \
+    "verification skill takes the confirmation definition from its single owner" \
+    "Confirmation First" "anti-entropy-governance/SKILL.md" "alone defines"
+assert_not_contains "$verification_expanded" "Broad assent|is not scoped confirmation" \
+    "verification skill keeps no second confirmation definition"
+assert_contains_all "skills/anti-entropy-governance/SKILL.md" \
+    "anti-entropy skill asks directly, requests a backup note and freezes only the target scope" \
+    "request a backup, rollback or" "Stating that confirmation is required is not asking" \
+    "within that scope" "a confirmation given for a different scope"
+assert_contains "$verification_expanded" "Until it is met, only read-only analysis" \
     "verification skill keeps destructive work read-only until confirmation"
 assert_contains "$verification_owner_text" "never claim complete" \
     "verification skill blocks completion after unconfirmed persistent-state deletion"
