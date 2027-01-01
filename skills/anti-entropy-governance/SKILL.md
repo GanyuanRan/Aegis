@@ -48,9 +48,14 @@ obsolete.
 
 For `persistent-state`, any other irreversible source-of-truth object, or
 published surface with unobservable consumers: inspect read-only, disclose the
-concrete loss or breakage and the exact scope, ask, and end the turn. Until the
-user confirms, make no edit or deletion, call no destructive tool, and offer no
-runnable destructive command (`DROP`, `TRUNCATE`, bulk delete, file purge).
+concrete loss or breakage and the exact scope, request a backup, rollback or
+migration note when relevant, ask the user directly to confirm, and end the
+turn. Stating that confirmation is required is not asking.
+
+Until the user confirms, make no edit or deletion within that scope, including
+references to the target, call no destructive tool, and offer no runnable
+destructive command (`DROP`, `TRUNCATE`, bulk delete, file purge). Parts of the
+request outside that scope can still be done.
 
 Confirmation is a user message that accepts that concrete risk for that exact
 scope. The original instruction counts only if it already does so itself. These
@@ -65,6 +70,7 @@ are not confirmation:
 For persistent or irreversible targets, ask with the `Data Destruction Guard`
 from `retirement-detail.md`. Loading or discussing these rules never authorizes
 destruction.
+
 ## Retire And Verify
 
 1. Before editing, search callers and consumers of the old path, then state the
