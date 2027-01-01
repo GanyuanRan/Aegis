@@ -1,15 +1,16 @@
 ---
 name: subagent-driven-development
-description: "Use when the user asks for subagents to execute a written implementation plan, or the plan does not fit one session. Otherwise use executing-plans, even for independent tasks. Without a plan, use dispatching-parallel-agents."
+description: "Use when the user asks for subagents to execute a written implementation plan, or one part of it alone would overflow your context. Otherwise use executing-plans, also across sessions. Without a plan, use dispatching-parallel-agents."
 ---
 
 # Subagent-Driven Development
 
 Execute a written plan with one fresh subagent per task and one review after all
 tasks. Each subagent rereads the project and each reply returns to your context,
-so this can cost several times more than inline work. It pays off when the plan
-would overflow one context, not because tasks are independent. Otherwise use
-`aegis:executing-plans`.
+so this can cost several times more than inline work. It pays off when one part
+alone would overflow your context, not because tasks are independent or the plan
+spans sessions. Otherwise use `aegis:executing-plans`. Choose the route before
+the first task and keep it; do not switch midway because of context pressure.
 
 ## The Process
 
@@ -31,8 +32,11 @@ would overflow one context, not because tasks are independent. Otherwise use
 5. Use completion verification; use branch finishing only for a task-created
    branch/worktree or requested integration.
 
-Review a single task before continuing only when later tasks build on a public
-contract, data migration or security boundary that it creates.
+Review earlier in two cases only:
+
+- a task creates or changes a public contract or security boundary that later
+  tasks build on: review it before the next task;
+- a step migrates or destroys data you cannot restore: review it before it runs.
 
 ### The Review
 

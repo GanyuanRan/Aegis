@@ -99,12 +99,11 @@ Full workflow execution test (~10-30 minutes):
 - Creates real test project with Node.js setup
 - Creates implementation plan with 2 tasks
 - Executes plan using subagent-driven-development
-- Verifies actual behaviors:
-  - Plan read once at start (not per task)
-  - Full task text provided in subagent prompts
-  - Subagents perform self-review before reporting
-  - One review of the whole change happens after all tasks
-  - Spec reviewer reads code independently
+- Asks the agent to read the plan at the start and again at closeout, pass full
+  task text, have subagents self-review, and review the whole change once (not
+  checked automatically)
+- Verifies:
+  - The skill is invoked, subagents are used and tasks are tracked
   - Working implementation is produced
   - Tests pass
   - Proper git commits created

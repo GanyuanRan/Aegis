@@ -1489,13 +1489,19 @@ assert_contains "skills/executing-plans/SKILL.md" "coordinator is the Git mutati
     "plan execution has one Git mutation owner"
 assert_contains_all "skills/executing-plans/SKILL.md" \
     "plan execution stays inline unless subagents are requested or needed" \
-    "Execute inline by default" "does not fit one session" \
-    "not reasons by themselves" "Same-task agents" "share one workspace" \
+    "Execute inline by default" "spans sessions stays inline" "one part alone would overflow your context" \
+    "keep it" "not reasons by themselves" "Same-task agents" "share one workspace" \
     "remains the only Git mutation owner"
 assert_contains_all "skills/executing-plans/SKILL.md" \
     "plan closeout checks every requirement in the plan and its referenced documents" \
     "reread the plan and every document it refers to" "inspect the tests" \
-    "requirement without evidence" "own Verification and acceptance checks"
+    "report it as unverified" "own Verification and acceptance checks" "Commit closeout fixes"
+assert_contains_all "skills/executing-plans/SKILL.md" \
+    "inline plan execution names when a review is needed" \
+    "requesting-code-review" "alters an existing public contract" "security boundary, or migrates data" "review before it runs"
+assert_contains_all "skills/subagent-driven-development/SKILL.md" \
+    "early review covers changed contracts and irreversible data steps" \
+    "creates or changes a public contract or security boundary" "data you cannot restore"
 assert_contains_all "skills/executing-plans/SKILL.md" \
     "plan execution separates branch history from worktree checkout" \
     "Reuse the current branch unless" "independent history" "worktree still requires"

@@ -130,16 +130,16 @@ start explicitly.
 ## Example
 
 ```
-[Just completed Task 2: Add verification function]
+[All tasks and the requirement closeout are done]
 
-You: Let me request code review before proceeding.
+You: Let me request one review of the whole change.
 
-BASE_SHA=$(git log --oneline | grep "Task 1" | head -1 | cut -d' ' -f1)
+BASE_SHA=a7981ec   # HEAD recorded before the first task
 HEAD_SHA=$(git rev-parse HEAD)
 
 [Dispatch reviewer subagent using requesting-code-review/code-reviewer.md]
   WHAT_WAS_IMPLEMENTED: Verification and repair functions for conversation index
-  PLAN_OR_REQUIREMENTS: Task 2 from docs/aegis/plans/deployment-plan.md
+  PLAN_OR_REQUIREMENTS: full requirements of docs/aegis/plans/deployment-plan.md
   EVIDENCE: pytest tests/index/test_verify.py -v -> 12 passed
   COMPATIBILITY_BOUNDARY: Existing index format and CLI flags must remain stable
   RETIREMENT_NOTES: Legacy repair fallback still exists in old helper; remove once new path covers all four issue types
@@ -152,22 +152,21 @@ HEAD_SHA=$(git rev-parse HEAD)
   Issues:
     Important: Missing progress indicators
     Minor: Magic number (100) for reporting interval
-  Assessment: Ready to proceed
+  Assessment: Ready with fixes
 
 You: [Fix progress indicators]
-[Continue to Task 3]
+[Verify the fix, then close out]
 ```
 
 ## Integration with Workflows
 
 **Subagent-Driven Development:**
 - One review of the whole change after all tasks and the requirement closeout
-- Review a single task early only when later tasks build on a public contract,
-  data migration or security boundary that it creates
+- Review earlier only in the two cases that skill names
 
 **Executing Plans:**
-- No review per task or batch; review once after the requirement closeout when
-  the plan, the user or the risk calls for it
+- No review per task or batch; one review after the requirement closeout in the
+  cases Step 3 of that skill names
 
 **Ad-Hoc Development:**
 - Review before merge

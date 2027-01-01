@@ -219,8 +219,8 @@ reviewed and freshly verified.
 ## Execution Handoff
 
 The agent owns the execution-route decision. Select `inline` by default,
-and `subagent-driven` only when the user asks for it or the plan does not fit one
-session; independent tasks alone are not a reason. Unavailable subagents falls back to inline execution. A dirty workspace alone does not select either route.
+also for plans that span sessions, and `subagent-driven` only when the user asks
+for it or one part alone would overflow the context; independent tasks alone are not a reason. Unavailable subagents falls back to inline execution. A dirty workspace alone does not select either route.
 
 Ask the user only for unresolved authorization, privacy, paid-resource,
 external-action, irreversible-action, scope, acceptance, or workspace-ownership
