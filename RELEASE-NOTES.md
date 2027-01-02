@@ -12,6 +12,7 @@
 - Skill frontmatter check: plain values that start with a YAML indicator character (such as `- item`, `*a`, `@x` or `[a, b]`) are rejected and must be quoted, and so are values YAML does not read as text (such as `true`, `1.0` or `2027-01-01`). A field with no value or only a comment is rejected too, because YAML reads it as null.
 - Draft development cases for the next gate set in `tests/e2e/agentic-benchmark-drafts/matrix-v8/`. They are not wired into the benchmark; matrix-v7 is unchanged.
 - Hot-path behavioral gate: passed, on the same provider track as 2.18.0 (`gpt-6.1-sol`, reasoning effort `high`, Codex CLI 0.146.0, Linux container; bubblewrap 0.12.0 instead of 0.8.0), 11 development cases, three batches each, every batch complete. Two cases counted below 2.18.0. In a same-day control of six batches per version, neither case was lower than 2.18.0, so the drops are attributed to run-to-run variation. Per-case counts are in the release pull request.
+- Hosts: the structural target review rule now says how releases are counted. The release that starts the clock (2.16.0) is not one of the three, so the first reviews are due in 2.20.0. No host status changes in this release.
 - Distribution: all eight package/plugin versions are synchronized to 2.19.0; no global routing-prefix migration is required. The DSH npm install examples stay at 2.18.0 until `@ganyuan_ran/aegis@2.19.0` is published.
 - Release verification on Windows/Git Bash: `run-all.sh --full --host-profile fast` passed on the release branch (Layer 1 54 checks, Layer 2 and Layer 3 6 each; parts that need Linux are reported as skips). `tests/opencode/run-tests.sh --integration` passed 3 of 3 with OpenCode 1.19.0. The updated live tests under `tests/claude-code/` were syntax-checked, not run.
 
@@ -25,6 +26,7 @@
 - 技能 frontmatter 检查：以 YAML 指示字符开头的普通值（如 `- item`、`*a`、`@x`、`[a, b]`）会被拒绝，必须加引号；YAML 不按文本读取的值（如 `true`、`1.0`、`2027-01-01`）同样如此。没有值或只有注释的字段也会被拒绝，因为 YAML 会读成空值。
 - 在 `tests/e2e/agentic-benchmark-drafts/matrix-v8/` 新增下一版门禁用例草稿。草稿尚未接入 benchmark，matrix-v7 没有改动。
 - 热路径行为门禁：通过。使用与 2.18.0 相同的 provider 轨道（`gpt-6.1-sol`，推理强度 `high`，Codex CLI 0.146.0，Linux 容器；bubblewrap 由 0.8.0 变为 0.12.0），11 个开发用例各 3 批，全部批次完整。有两个用例的计数低于 2.18.0；同一天用两个版本各跑 6 批对照，两个用例都不低于 2.18.0，因此把下降归为各次运行之间的波动。逐用例计数见发布 PR。
+- 宿主：结构性目标复核规则写清了版本如何计数。启动计时的版本（2.16.0）不算在三个版本之内，因此首批复核在 2.20.0 到期。本版本没有改变任何宿主的状态。
 - 发布：八处包和插件版本号同步为 2.19.0，不需要迁移全局路由前缀。在 `@ganyuan_ran/aegis@2.19.0` 发布到 npm 之前，DSH 的 npm 安装示例保持 2.18.0。
 - 发版验证（Windows/Git Bash）：在发布分支上运行 `run-all.sh --full --host-profile fast` 通过（Layer 1 共 54 项，Layer 2、Layer 3 各 6 项；需要 Linux 的部分显示为跳过）。`tests/opencode/run-tests.sh --integration` 在 OpenCode 1.19.0 下 3 项全部通过。`tests/claude-code/` 下更新过的实测脚本只做了语法检查，没有运行。
 
