@@ -101,7 +101,10 @@ A host listed in §3.2 keeps that status only while it keeps earning it:
   change, or a dated readback recorded in its guide. Wording-only edits do not
   restart it.
 - A host without new host-specific evidence across three consecutive minor
-  releases is reviewed at the next release (release checklist §2).
+  releases is reviewed at the next minor release (release checklist §2). The release
+  that starts or restarts the clock is not one of the three. The rule first
+  shipped in 2.16.0, so 2.17, 2.18 and 2.19 count, and hosts whose clock has not
+  restarted are due in 2.20.0.
 - The review records one outcome: add evidence through the Host Closeout
   Recipe, move the host to documentation-only, or retire it to §3.2a with a
   retirement boundary.
