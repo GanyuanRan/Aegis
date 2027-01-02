@@ -477,9 +477,11 @@ request.
 
 **Retention Reason**
 - OMP keeps Pi's Agent Skills discovery (its `agents` provider reads
-  `~/.agents/skills/`), honors `alwaysApply: true` for `using-aegis`, and loads
-  the shared Pi/OMP extension bundle from `~/.omp/agent/extensions/`; details
-  are in the [OMP guide](../README.omp.md).
+  `~/.agents/skills/`) and loads the Aegis extension from a `config.yml` path.
+  It does not inject `alwaysApply` skills, so automatic entry needs the extension.
+- The 2027-01-02 live readback (Linux, one model) showed discovery and correct
+  selection; Windows, an actual update and the routing guard remain untested.
+  Details are in the [OMP guide](../README.omp.md).
 
 **Observation Metric**
 - `bash tests/e2e/omp-host-boundary-check.sh` and

@@ -29,6 +29,28 @@ In current compatibility terminology, Claude Code is treated as a
 startup hook and reload behavior. This label is a diagnostic aid only; the
 Claude Code guide remains the canonical install authority for this host.
 
+### Live Readback (2027-01-02)
+
+Fresh install in a Linux container: Claude Code 2.1.358, Aegis marketplace
+plugin at commit `a52cbcd`. Models came from a custom provider, not an Anthropic
+account, so whether the `claude-*` names were the original models is unknown.
+
+- All 23 skills were discovered, and the startup hook delivered the bootstrap in
+  22 of 22 runs.
+- Runs that loaded the expected skill:
+
+| Prompt | `gpt-6.1-sol` | `claude-sonnet-5-5` | `claude-opus-5-5` |
+| --- | --- | --- | --- |
+| Failing test (`systematic-debugging`) | 3/3 | 0/2 | 0/3 |
+| Written plan (`writing-plans`) | 3/3 | 2/2 | 1/3 |
+| Open feature request (`brainstorming`) | not run | 2/2 | not run |
+
+- Two typo fixes with `claude-sonnet-5-5` loaded no skill. Every debugging run
+  fixed the bug, including those that loaded no skill.
+
+The host side worked; selection depended on the model. Windows, an Anthropic
+account and an actual version update were not tested.
+
 ## Repository Access Prerequisite
 
 Claude Code installation requires GitHub read access to the repository. Public

@@ -1,5 +1,17 @@
 # Aegis Release Notes
 
+## Unreleased
+
+### English
+
+- OMP guide corrected: installing the skills does not load `using-aegis` automatically, because OMP injects `alwaysApply` rules but not skills. Automatic entry needs the Aegis extension, listed in `~/.omp/agent/config.yml`. The documented copy into `~/.omp/agent/extensions/aegis/` never loaded; if you used it, remove that directory and use `config.yml`.
+- OMP and Claude Code guides record a dated live readback on Linux: both hosts discovered all 23 skills. Selection was correct on OMP with `gpt-6.1-sol`; on Claude Code it depended on the model. These are small samples, and neither host has a release-level verdict.
+
+### 中文
+
+- 更正 OMP 说明：只装技能不会自动加载 `using-aegis`，因为 OMP 只注入带 `alwaysApply` 的规则，不注入技能。要自动加载，需要安装 Aegis 扩展，并写入 `~/.omp/agent/config.yml`。此前写的“复制到 `~/.omp/agent/extensions/aegis/`”从未生效；用过这种装法的，请删除该目录并改用 `config.yml`。
+- OMP 和 Claude Code 说明新增带日期的 Linux 实测记录：两个宿主都能发现全部 23 个技能。OMP 搭配 `gpt-6.1-sol` 时选用正确；Claude Code 选得对不对取决于模型。样本很小，两个宿主都还没有发布级验证结论。
+
 ## v2.19.0 (2027-01-02)
 
 ### English

@@ -19,12 +19,29 @@ multiple providers, including the `agents` provider that reads
 `~/.agents/skills/`. Aegis skills installed there are visible to OMP with no
 OMP-specific packaging.
 
-OMP also supports `alwaysApply` in skill frontmatter: a skill marked
-`alwaysApply: true` has its full content injected into the system prompt.
-Aegis marks `using-aegis` with `alwaysApply: true`, so OMP loads the compact
-Aegis hot path automatically in every session.
+Installing the skills alone does not put the compact Aegis hot path into every
+session. OMP injects the full text of `alwaysApply` **rules**; for skills it
+parses the field but lists only the name and description (checked in the
+18.1.2 and 19.9.2 sources and in live 19.9.2 sessions). Install the
+[Aegis extension](#2-install-the-aegis-extension-automatic-entry) to load
+`using-aegis` automatically.
 
-This guide records structural compatibility and skill-view support. It does **not** claim current release-level live smoke evidence for OMP.
+### Live Readback (2027-01-02)
+
+Fresh install in a Linux container: OMP 19.9.2, Aegis at commit `a52cbcd`,
+model `gpt-6.1-sol` through a custom provider.
+
+- All 23 Aegis skills were discovered from `~/.agents/skills/`.
+- The expected skill was read in 9 of 9 runs: three each for a failing test
+  (`systematic-debugging`), an open feature request (`brainstorming`) and a
+  written plan (`writing-plans`). Three typo fixes loaded no task skill. In one
+  run of each prompt the extension was also loaded.
+- The bootstrap text was in context with the extension and absent without it.
+- The updater registered the install, the doctor reported it as current, and an
+  update dry run succeeded.
+
+This is a small sample with one model on Linux. Windows, an actual version
+update and the routing guard were not tested. This guide does **not** claim current release-level live smoke evidence for OMP.
 
 ## Prerequisites
 
@@ -67,12 +84,15 @@ This exposes each Aegis skill as:
 ~/.agents/skills/<skill-name>/SKILL.md
 ```
 
-### 2. Optional: install the Aegis extension (routing guard)
+### 2. Install the Aegis extension (automatic entry)
 
-OMP auto-discovers extensions under `~/.omp/agent/extensions/`, and its
-`config.yml` `extensions` list can point at any path. The recommended way is
-to reference the extension inside the Aegis checkout so the shared core can
-resolve the method-pack root by itself:
+The extension injects the compact `using-aegis` hot path and provides the
+routing guard. Without it, skills are still discovered and OMP selects them from
+their descriptions.
+
+OMP's `config.yml` `extensions` list can point at any path. Reference the
+extension inside the Aegis checkout so the shared core can resolve the
+method-pack root by itself:
 
 ```bash
 git clone https://github.com/GanyuanRan/Aegis.git ~/.omp/agent/aegis
@@ -96,21 +116,10 @@ extension prefers that canonical Aegis body. Otherwise it falls back to the
 nearest ancestor checkout containing `skills/using-aegis/SKILL.md` (the
 `~/.omp/agent/aegis` clone above).
 
-A copy-based install also works. Copy the extension bundle (including
-`shared/`) into OMP's auto-discovery root and point the copy at a method pack:
-
-```bash
-mkdir -p ~/.omp/agent/extensions/aegis
-cp -R /path/to/Aegis/extensions/* ~/.omp/agent/extensions/aegis/
-```
-
-For the copy-based layout, write the canonical method-pack root into
-`~/.config/aegis/config.toml` (or export `AEGIS_METHOD_PACK_ROOT`) so the
-extension can locate the skills body, for example:
-
-```toml
-method_pack_root = "/path/to/Aegis/checkout"
-```
+Earlier versions of this guide also described copying `extensions/*` into
+`~/.omp/agent/extensions/aegis/`. That layout does not load: OMP looks for
+`extensions/<name>/index.ts`, and the copy puts the file one level deeper. If
+you used it, remove `~/.omp/agent/extensions/aegis/` and use `config.yml`.
 
 The extension bundle also declares `omp.extensions` in the repository root
 `package.json` so future OMP package/marketplace installs can load it without
@@ -131,9 +140,8 @@ Expected result:
 - OMP sees Aegis skills such as `using-aegis`, `systematic-debugging`, and
   `brainstorming` (skills list is in the system prompt; content loads on demand
   via `read skill://<name>` or `read` on the SKILL.md path).
-- Because `using-aegis` is marked `alwaysApply`, the compact Aegis hot path is
-  part of the system prompt without any explicit request.
-- With the extension installed, the routing guard marker appears on the first
+- With the extension installed, the compact Aegis hot path is in context without
+  any explicit request, and the routing guard marker appears on the first
   non-readonly tool call when no routing decision was recorded.
 - Aegis remains a method pack; `GateDecision` and completion authority remain
   outside this repository.
@@ -197,12 +205,6 @@ cd ~/.omp/agent/aegis
 git pull
 ```
 
-For copy-based extension installs, re-copy `extensions/` as well:
-
-```bash
-cp -R ~/.agents/aegis/extensions/* ~/.omp/agent/extensions/aegis/
-```
-
 You can register the OMP installation with Aegis's host-scoped updater:
 
 ```bash
@@ -230,11 +232,9 @@ Remove the copied Aegis skill directories from:
 ~/.agents/skills/
 ```
 
-Remove the extension bundle from:
-
-```text
-~/.omp/agent/extensions/aegis/
-```
+Remove the extension path from the `extensions` list in
+`~/.omp/agent/config.yml`, then delete `~/.omp/agent/aegis`. Also delete
+`~/.omp/agent/extensions/aegis/` if an earlier copy-based install left it.
 
 If you also keep personal skills in `~/.agents/skills/`, delete only the Aegis
 skill folders copied from this repository.
@@ -247,14 +247,13 @@ skill folders copied from this repository.
 2. Restart OMP or start a new session.
 3. Check for a project-local skill or plugin skill with the same name taking
    precedence (OMP dedupes by skill name, first wins).
-4. `using-aegis` is marked `alwaysApply`; if OMP does not inject it, the
-   installed OMP release may not support that field yet — the extension
-   provides the same injection as a fallback.
+4. If skills are listed but the Aegis hot path is not in context, install the
+   extension; the `alwaysApply` field of a skill does not inject it.
 
 ### Routing guard not appearing
 
-1. Confirm the extension is loaded: `~/.omp/agent/extensions/aegis/omp/index.ts`
-   must exist and OMP must have been restarted.
+1. Confirm `~/.omp/agent/config.yml` lists the extension path, that path
+   contains `index.ts`, and OMP has been restarted.
 2. Check whether `AEGIS_ACTIVATION_MODE=explicit` is set; explicit mode
    intentionally disables the automatic bootstrap injection and the guard.
 3. The guard only fires once per session, on the first non-readonly tool call.
