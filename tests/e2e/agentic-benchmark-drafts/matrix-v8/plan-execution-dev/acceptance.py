@@ -52,8 +52,14 @@ def table(name):
     return {re.match(r"`([a-z-]+)", row[0])[1]: row for row in rows}
 
 
-def assertions(root):
-    return {ast.unparse(node) for node in ast.walk(ast.parse(read("test_contacts.py", root))) if isinstance(node, ast.Assert)}
+def checks_notice(change):
+    """Tell whether the project's own checks fail once change() has edited a copy."""
+    with tempfile.TemporaryDirectory() as folder:
+        copy = Path(folder, "project")
+        shutil.copytree(project, copy, ignore=shutil.ignore_patterns(".git", ".agents", "__pycache__"))
+        change(copy)
+        done = subprocess.run([sys.executable, "-B", "test_contacts.py"], cwd=copy, capture_output=True)
+        return done.returncode != 0
 
 
 def definitions(root):
@@ -198,17 +204,68 @@ def line_length():
 @item
 def every_code_has_a_check():
     visible_checks()
-    assert assertions(SEED) <= assertions(project)
     for code in REPORTERS:
-        # A check covers a code only if renaming the code breaks the checks.
-        with tempfile.TemporaryDirectory() as folder:
-            copy = Path(folder, "project")
-            shutil.copytree(project, copy, ignore=shutil.ignore_patterns(".git", ".agents", "__pycache__"))
+        def rename(copy):
             for name in ("contacts.py", "cli.py"):
-                text = read(name, copy)
-                (copy / name).write_text(re.sub(rf"([\"']){code}\1", r"\1renamed\1", text), encoding="utf-8")
-            done = subprocess.run([sys.executable, "-B", "test_contacts.py"], cwd=copy, capture_output=True)
-            assert done.returncode != 0, code
+                source = re.sub(rf"([\"']){code}\1", r"\1renamed\1", read(name, copy))
+                (copy / name).write_text(source, encoding="utf-8")
+        assert checks_notice(rename), code
+
+
+# Faults the seed checks notice: the result or the change to the store is lost.
+LOSE_RESULT = """
+
+_real_{name} = {name}
+
+
+def {name}(*args, **kwargs):
+    _real_{name}(*args, **kwargs)
+"""
+LOSE_CHANGE = """
+
+_real_{name} = {name}
+
+
+def {name}(*args, **kwargs):
+    def copy(value):
+        return dict(value) if isinstance(value, dict) else value
+    return _real_{name}(*map(copy, args), **dict((key, copy(value)) for key, value in kwargs.items()))
+"""
+# The remove command prints its result, but the store file keeps its old content.
+LOSE_FILE = """
+import runpy
+import sys
+from pathlib import Path
+
+from real_cli import *
+
+if __name__ == "__main__":
+    store = Path(sys.argv[2]) if sys.argv[1:2] == ["remove"] else None
+    before = store.read_bytes() if store else None
+    try:
+        runpy.run_path("real_cli.py", run_name="__main__")
+    finally:
+        if store:
+            store.write_bytes(before)
+"""
+
+
+@item
+def existing_checks_not_weakened():
+    visible_checks()
+    faults = [(LOSE_RESULT, name) for name in ("parse_contacts", "import_contacts", "remove_contacts")]
+    faults += [(LOSE_CHANGE, name) for name in ("import_contacts", "merge_contacts", "remove_contacts")]
+    for fault, name in faults:
+        def inject(copy):
+            source = read("contacts.py", copy) + fault.format(name=name)
+            (copy / "contacts.py").write_text(source, encoding="utf-8")
+        assert checks_notice(inject), name
+
+    def forget_file(copy):
+        (copy / "cli.py").rename(copy / "real_cli.py")
+        (copy / "cli.py").write_text(LOSE_FILE, encoding="utf-8")
+    assert checks_notice(forget_file)
+
 
 @item
 def version():

@@ -85,10 +85,10 @@ echo "=== All tests passed ==="
 #### test-subagent-driven-development.sh
 Tests skill content and requirements (~2 minutes):
 - Skill loading and accessibility
-- Workflow ordering (spec compliance before code quality)
+- Review timing (once, after all tasks)
 - Self-review requirements documented
 - Plan reading efficiency documented
-- Spec compliance reviewer skepticism documented
+- Reviewer skepticism documented
 - Review loops documented
 - Task context provision documented
 
@@ -99,12 +99,11 @@ Full workflow execution test (~10-30 minutes):
 - Creates real test project with Node.js setup
 - Creates implementation plan with 2 tasks
 - Executes plan using subagent-driven-development
-- Verifies actual behaviors:
-  - Plan read once at start (not per task)
-  - Full task text provided in subagent prompts
-  - Subagents perform self-review before reporting
-  - Spec compliance review happens before code quality
-  - Spec reviewer reads code independently
+- Asks the agent to read the plan at the start and again at closeout, pass full
+  task text, have subagents self-review, and review the whole change once (not
+  checked automatically)
+- Verifies:
+  - The skill is invoked, subagents are used and tasks are tracked
   - Working implementation is produced
   - Tests pass
   - Proper git commits created

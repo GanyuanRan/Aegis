@@ -101,7 +101,7 @@ into this baseline or the entry.
 | Retirement | `skills/anti-entropy-governance/SKILL.md` composes with task/verification owners; deletion authority remains scoped. |
 | UI/UX | `skills/ui-ux-governance/SKILL.md` composes applicable design/plan/review/verification checks; no automatic backend-only route. |
 | Continuation | `skills/long-task-continuation/SKILL.md`; durable-record detail only when triggered. |
-| Execution | `skills/executing-plans/SKILL.md`; same-session independent planned work uses `subagent-driven-development` when justified. |
+| Execution | `skills/executing-plans/SKILL.md`; `subagent-driven-development` only when the user asks for subagents or one part alone would overflow the context. |
 | ADR and baseline sync | `skills/recording-architecture-decisions/SKILL.md`; executed decisions only, ADR records why and baseline current state. |
 | Skill authoring / ad-hoc delegation | `skills/writing-skills/SKILL.md` / `skills/dispatching-parallel-agents/SKILL.md`. Isolated model context is not isolated filesystem/Git state. |
 

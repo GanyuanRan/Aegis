@@ -10,13 +10,12 @@ echo "========================================"
 echo " Integration Test: subagent-driven-development"
 echo "========================================"
 echo ""
-echo "This test executes a real plan using the skill and verifies:"
-echo "  1. Plan is read once (not per task)"
+echo "This test executes a real plan and asks the agent to follow these rules:"
+echo "  1. Plan is read at the start and reread at closeout"
 echo "  2. Full task text provided to subagents"
 echo "  3. Subagents perform self-review"
-echo "  4. Spec compliance review before code quality"
-echo "  5. Review loops when issues found"
-echo "  6. Spec reviewer reads code independently"
+echo "  4. One review of the whole change after all tasks"
+echo "  5. Reviewer reads code independently"
 echo ""
 echo "WARNING: This test may take 10-30 minutes to complete."
 echo ""
@@ -124,11 +123,11 @@ cat > "$TEST_PROJECT/prompt.txt" <<'EOF'
 I want you to execute the implementation plan at docs/aegis/plans/implementation-plan.md using the subagent-driven-development skill.
 
 IMPORTANT: Follow the skill exactly. I will be verifying that you:
-1. Read the plan once at the beginning
+1. Read the plan at the beginning and again at closeout
 2. Provide full task text to subagents (don't make them read files)
 3. Ensure subagents do self-review before reporting
-4. Run spec compliance review before code quality review
-5. Use review loops when issues are found
+4. Dispatch one review of the whole change after all tasks
+5. Fix Critical and Important findings
 
 Begin now. Execute the plan.
 EOF
@@ -139,11 +138,11 @@ EOF
 PROMPT="Change to directory $TEST_PROJECT and then execute the implementation plan at docs/aegis/plans/implementation-plan.md using the subagent-driven-development skill.
 
 IMPORTANT: Follow the skill exactly. I will be verifying that you:
-1. Read the plan once at the beginning
+1. Read the plan at the beginning and again at closeout
 2. Provide full task text to subagents (don't make them read files)
 3. Ensure subagents do self-review before reporting
-4. Run spec compliance review before code quality review
-5. Use review loops when issues are found
+4. Dispatch one review of the whole change after all tasks
+5. Fix Critical and Important findings
 
 Begin now. Execute the plan."
 
@@ -267,10 +266,10 @@ else
 fi
 echo ""
 
-# Test 8: Check for extra features (spec compliance should catch)
-echo "Test 8: No extra features added (spec compliance)..."
+# Test 8: Check for extra features (closeout or review should catch)
+echo "Test 8: No extra features added..."
 if grep -q "export function divide\|export function power\|export function subtract" "$TEST_PROJECT/src/math.js" 2>/dev/null; then
-    echo "  [WARN] Extra features found (spec review should have caught this)"
+    echo "  [WARN] Extra features found (closeout or review should have caught this)"
     # Not failing on this as it tests reviewer effectiveness
 else
     echo "  [PASS] No extra features added"
@@ -296,12 +295,10 @@ if [ $FAILED -eq 0 ]; then
     echo "All verification tests passed!"
     echo ""
     echo "The subagent-driven-development skill correctly:"
-    echo "  ✓ Reads plan once at start"
-    echo "  ✓ Provides full task text to subagents"
-    echo "  ✓ Enforces self-review"
-    echo "  ✓ Runs spec compliance before code quality"
-    echo "  ✓ Spec reviewer verifies independently"
+    echo "  ✓ Dispatches subagents and tracks tasks"
+    echo "  ✓ Commits the tasks"
     echo "  ✓ Produces working implementation"
+    echo "Not checked automatically: plan rereading, task text, self-review, review timing."
     exit 0
 else
     echo "STATUS: FAILED"
