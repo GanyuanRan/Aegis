@@ -105,9 +105,11 @@ def decode_scalar(raw):
     match = SINGLE_QUOTED_RE.match(value)
     if match:
         return match.group(1).replace("''", "'")
-    if value[:1] in "\"'":
+    if value.startswith(('"', "'")):
         raise ValueError("has an unclosed or malformed quoted value")
     value = re.sub(r"(^| )#.*$", "", value).strip(" ")
+    if not value:
+        raise ValueError("has no value, which YAML reads as null; remove the field or quote the text")
     if YAML_INDICATOR_RE.match(value):
         raise ValueError("is a plain value starting with a YAML indicator character; quote it")
     if re.search(r":([ \t]|$)", value):
@@ -214,9 +216,17 @@ class CheckerControlTests(unittest.TestCase):
         self.assert_flags("demo", "---\nname: demo\ndescription: x\nalwaysApply: true\n---", "not approved")
 
     def test_values_that_decode_to_empty_are_rejected(self):
-        for raw in ('"" # TODO', "''", "# only a comment"):
+        for raw in ('"" # TODO', "''"):
             with self.subTest(raw=raw):
                 self.assert_flags("demo", f"---\nname: demo\ndescription: {raw}\n---", "missing required `description`")
+
+    def test_plain_values_that_yaml_reads_as_null_are_rejected(self):
+        for raw in ("", " # only a comment"):
+            for key in ("description", "compatibility"):
+                with self.subTest(key=key, raw=raw):
+                    other = "" if key == "description" else "description: x\n"
+                    self.assert_flags("demo", f"---\nname: demo\n{other}{key}:{raw}\n---", f"`{key}` has no value")
+        self.assertEqual(self.problems_for("demo", "---\nname: demo\ndescription: x\ncompatibility: '' # note\n---"), [])
 
     def test_multi_line_forms_are_rejected(self):
         cases = {
