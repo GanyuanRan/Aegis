@@ -49,6 +49,12 @@ class KimiTriggerSmokeEvaluatorTests(unittest.TestCase):
         )
         self.assertEqual(skill_calls(path), ["brainstorming"])
 
+    def test_plugin_prefix_is_removed_only_for_aegis(self) -> None:
+        path = self.write(
+            "stream.jsonl", assistant_stream("aegis:brainstorming", "other:brainstorming")
+        )
+        self.assertEqual(skill_calls(path), ["brainstorming", "other:brainstorming"])
+
     def test_expected_skill_has_no_errors(self) -> None:
         path = self.write("stream.jsonl", assistant_stream("brainstorming"))
         self.assertEqual(

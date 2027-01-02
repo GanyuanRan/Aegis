@@ -31,6 +31,34 @@ This guide records implemented structural support. It does not claim current
 release-level live smoke evidence; a real Kimi CLI, login/provider access, and
 representative model-routing smoke are still required for that verdict.
 
+### Live Readback (2027-01-02)
+
+Fresh install in a Linux container: Kimi Code 2.12.0, `/plugins install` from the
+repository URL. Kimi installed the latest release, Aegis 2.18.0 at tag
+`v2.18.0`, not `main`. Models came from a custom provider, not a Kimi account.
+
+- All 23 skills were discovered, the `kimi-code-auto` doctor profile passed, and
+  the session-start text was in context.
+- Runs that loaded the expected skill:
+
+| Prompt | `gpt-6.1-sol` | `kimi-k3.1-pro` |
+| --- | --- | --- |
+| Failing test (`systematic-debugging`) | 3/3 | 3/3 |
+| Open feature request (`brainstorming`) | 3/3 | 3/3 |
+| Written plan (`writing-plans`) | 3/3 | 3/3 |
+
+- The provider failed in three `kimi-k3.1-pro` runs after the skill had loaded, so
+  those runs show selection only, not a finished task.
+- Typo fixes: `gpt-6.1-sol` loaded `verification-before-completion` in two of three;
+  `kimi-k3.1-pro` loaded no skill in three.
+- `run-live-smoke.sh` with `gpt-6.1-sol`, judged three times: the expected skill
+  was loaded in 12 of 12 positive cases and none in three factual questions. Only
+  one of the three runs met the strict pass rule; the other two also loaded extra
+  skills, once when resuming a session.
+
+These are small samples on Linux. Windows, a Kimi account and an update to a newer
+version were not tested.
+
 Official references:
 
 - `https://moonshotai.github.io/kimi-code/en/customization/skills`
@@ -89,7 +117,7 @@ Treat structural installation as complete only when the JSON reports:
 - `"ok": true`
 - `"hostProfile": "kimi-code-auto"`
 - exactly one enabled Aegis plugin rooted at this method pack
-- `"duplicateExposureStatus": "clean"`
+- `"duplicateExposureStatus": "none"`
 - `"workspaceSupport": "available"`
 - `"configStatus": "configured"`
 

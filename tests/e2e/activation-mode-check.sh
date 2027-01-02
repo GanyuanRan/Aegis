@@ -163,38 +163,14 @@ assert_contains "docs/README.claude-code.md" "PowerShell" \
     "Claude Code guide includes PowerShell usage"
 assert_contains "docs/README.claude-code.md" 'aegis-doctor\.py activation-mode explicit' \
     "Claude Code guide documents doctor activation command"
-assert_contains "docs/README.cc-gui.md" "AEGIS_ACTIVATION_MODE=explicit" \
-    "CC GUI guide documents explicit activation caveat"
-assert_contains "docs/README.cc-gui.md" "does not override CC GUI" \
-    "CC GUI guide clarifies activation mode does not control native matcher"
 assert_contains "docs/README.codex.md" "explicit" \
     "Codex guide documents explicit activation caveat"
 assert_contains "docs/README.codex.md" 'aegis-doctor\.py activation-mode explicit' \
     "Codex guide documents doctor activation command"
-assert_contains "docs/README.codebuddy.md" "AEGIS_ACTIVATION_MODE=explicit" \
-    "CodeBuddy guide documents explicit activation caveat"
-assert_contains "docs/README.codebuddy.md" "does not override CodeBuddy" \
-    "CodeBuddy guide clarifies activation mode does not control native matcher"
-assert_contains "docs/README.deepseek-tui.md" "AEGIS_ACTIVATION_MODE=explicit" \
-    "DeepSeek-TUI guide documents explicit activation caveat"
-assert_contains "docs/README.deepseek-tui.md" "does not override DeepSeek-TUI" \
-    "DeepSeek-TUI guide clarifies activation mode does not control native matcher"
 assert_contains "docs/README.deepseek-harness.md" "AEGIS_ACTIVATION_MODE=explicit" \
     "DeepSeek Harness guide documents explicit activation caveat"
 assert_contains "docs/README.deepseek-harness.md" "does not override DeepSeek" \
     "DeepSeek Harness guide clarifies activation mode does not control native catalog"
-assert_contains "docs/README.trae.md" "AEGIS_ACTIVATION_MODE=explicit" \
-    "Trae guide documents explicit activation caveat"
-assert_contains "docs/README.trae.md" "does not override Trae" \
-    "Trae guide clarifies activation mode does not control native matcher"
-assert_contains "docs/README.copilot.md" "AEGIS_ACTIVATION_MODE=explicit" \
-    "GitHub Copilot guide documents explicit activation caveat"
-assert_contains "docs/README.copilot.md" "does not override GitHub Copilot" \
-    "GitHub Copilot guide clarifies activation mode does not control native matcher"
-assert_contains "docs/README.qoder.md" "AEGIS_ACTIVATION_MODE=explicit" \
-    "Qoder guide documents explicit activation caveat"
-assert_contains "docs/README.qoder.md" "does not override Qoder" \
-    "Qoder guide clarifies activation mode does not control native matcher"
 assert_contains "docs/README.kimi-code.md" "AEGIS_ACTIVATION_MODE=explicit|activation-mode explicit" \
     "Kimi Code CLI guide documents explicit activation caveat"
 assert_contains "docs/README.kimi-code.md" "does not override Kimi Code CLI" \
@@ -209,22 +185,6 @@ assert_contains "docs/README.pi.md" "AEGIS_ACTIVATION_MODE=explicit" \
     "Pi guide documents explicit activation caveat"
 assert_contains "docs/README.pi.md" "does not override Pi" \
     "Pi guide clarifies activation mode does not control native matcher"
-assert_contains "docs/README.openclaw.md" "AEGIS_ACTIVATION_MODE=explicit" \
-    "OpenClaw guide documents explicit activation caveat"
-assert_contains "docs/README.openclaw.md" "does not override OpenClaw" \
-    "OpenClaw guide clarifies activation mode does not control native matcher"
-assert_contains "docs/README.hermes-agent.md" "AEGIS_ACTIVATION_MODE=explicit" \
-    "Hermes Agent guide documents explicit activation caveat"
-assert_contains "docs/README.hermes-agent.md" "does not override Hermes Agent" \
-    "Hermes Agent guide clarifies activation mode does not control native matcher"
-assert_contains "docs/README.zcode.md" "AEGIS_ACTIVATION_MODE=explicit" \
-    "ZCode guide documents explicit activation caveat"
-assert_contains "docs/README.zcode.md" "does not override ZCode" \
-    "ZCode guide clarifies activation mode does not control native matcher"
-assert_contains "docs/README.grok-build.md" "AEGIS_ACTIVATION_MODE=explicit|activation-mode explicit" \
-    "Grok Build guide documents explicit activation caveat"
-assert_contains "docs/README.grok-build.md" "does not override Grok Build" \
-    "Grok Build guide clarifies activation mode does not control native matcher"
 assert_contains "README.md" 'aegis-doctor\.py activation-mode explicit' \
     "English README gives concise doctor activation command"
 assert_contains "README.md" 'aegis-doctor\.py activation-mode explicit' \
@@ -235,10 +195,6 @@ assert_contains ".codex/INSTALL.md" 'aegis-doctor\.py activation-mode explicit' 
     "Codex install surface documents doctor activation command"
 assert_contains ".opencode/INSTALL.md" 'aegis-doctor\.py activation-mode explicit' \
     "OpenCode install surface documents doctor activation command"
-assert_contains ".cursor/INSTALL.md" 'aegis-doctor\.py activation-mode explicit' \
-    "Cursor install surface documents doctor activation command"
-assert_contains ".windsurf/INSTALL.md" 'aegis-doctor\.py activation-mode explicit' \
-    "Windsurf install surface documents doctor activation command"
 
 if (( failures > 0 )); then
     echo ""

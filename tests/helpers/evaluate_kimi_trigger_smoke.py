@@ -54,7 +54,8 @@ def skill_calls(path: Path) -> list[str]:
                 ) from exc
             if not isinstance(parsed, dict) or not isinstance(parsed.get("skill"), str):
                 raise EvaluationError(f"{path}:{line_number}: Skill call is missing string argument skill")
-            calls.append(parsed["skill"])
+            # Kimi reports plugin skills as "aegis:<name>" and directly installed ones as "<name>".
+            calls.append(parsed["skill"].removeprefix("aegis:"))
     return calls
 
 

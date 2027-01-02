@@ -95,14 +95,6 @@ task routing, and session refresh remain pending verification; the local Windows
 session was eligibility-blocked. Neither the base lane nor the current CLI
 surface integration probe establishes those live behaviors.
 
-If this release explicitly includes Grok Build host-surface changes, supplement
-with:
-
-```bash
-bash tests/e2e/grok-build-host-boundary-check.sh
-python tests/helpers/test_aegis_update.py -k grok
-```
-
 If this release explicitly includes DeepSeek Harness bundle changes, supplement
 with:
 
@@ -116,10 +108,6 @@ The integration lane is environment-bound when local `dsh` or `pnpm` is absent.
 It proves profile installation and configuration composition. Dump-config and
 `--help` do not establish runtime plugin loading, representative model routing,
 or release-level host closeout; those need separate evidence.
-
-When Grok Build is installed locally, also capture `grok inspect --json` as an
-environment-bound discovery readback. Do not treat enumeration alone as a
-clean-install or live-trigger closeout.
 
 If the current machine's default `bash` points to the WSL launcher rather than a usable Git Bash, or if known smoke latency still exists under Git Bash,
 record it in `AEGIS_KNOWN_LIMITATIONS.md`; do not misdiagnose environment and latency blockers as method-pack boundary regressions.
@@ -162,30 +150,20 @@ The following host documentation must be re-read before release:
 1. `docs/README.codex.md`
 2. `docs/README.opencode.md`
 3. `docs/README.claude-code.md`
-4. `docs/README.codebuddy.md`
-5. `docs/README.deepseek-tui.md`
-6. `docs/README.deepseek-harness.md`
-7. `docs/README.trae.md`
-8. `docs/README.copilot.md`
-9. `docs/README.qoder.md`
-10. `docs/README.antigravity.md`
-11. `docs/README.cc-gui.md`
-12. `docs/README.kimi-code.md`
-13. `docs/README.pi.md`
-14. `docs/README.omp.md`
-15. `docs/README.openclaw.md`
-16. `docs/README.hermes-agent.md`
-17. `docs/README.zcode.md`
-18. `docs/README.grok-build.md`
-19. `docs/testing.md`
+4. `docs/README.deepseek-harness.md`
+5. `docs/README.antigravity.md`
+6. `docs/README.kimi-code.md`
+7. `docs/README.pi.md`
+8. `docs/README.omp.md`
+9. `docs/testing.md`
 
 Confirm:
 
 - Installation methods do not reference obsolete paths
 - Host-specific fallbacks are not misrepresented as the canonical chain
 - Testing docs are consistent with the naming of current owners
-- CodeBuddy still distinguishes between `.codebuddy-plugin/` skeleton, manual `SKILL.md` install, and incomplete live smoke
-- DeepSeek-TUI is still described as manual `SKILL.md` copy install, not a one-click GitHub installer for multi-skill repos
+- Hosts in compatibility snapshot §3.2b carry the documentation-only notice and are
+  not described as supported
 - DeepSeek Harness is distinct from DeepSeek-TUI and remains a developer-preview
   structural target; its default install uses the thin Aegis `dsh.bundle` and
   package-owned `skills/` tree plus native `systemPrompt.context` routing
@@ -205,14 +183,6 @@ Confirm:
   CLI plugin commands or install into Web as a substitute. App-managed
   installation needs actual source/ref/version readback; plugin visibility
   alone does not prove native skill loading or marketplace source preservation
-- Trae is still described as manual `.trae/skills` / `~/.trae/skills` install, and the `.agents/skills/` optional capability is not written as the canonical chain
-- GitHub Copilot is still described through prefixed
-  `.github/skills/aegis-<skill-name>/SKILL.md`,
-  `.github/copilot-instructions.md`, optional `.github/hooks/*.json`, and
-  `AGENTS.md`, not as a repository-local runtime authority or a host adapter
-  owned by Aegis
-- Qoder is still described through native `~/.qoder/skills/`, `.qoder/skills/`,
-  `.qoder/rules/`, and `AGENTS.md` surfaces, not as a fresh live smoke closeout
 - Kimi Code CLI defaults to the native Aegis plugin declared by
   `kimi.plugin.json`, with `sessionStart.skill = using-aegis`; plugin identity,
   managed root, version, reload/new-session boundary, and automatic-entry smoke
@@ -225,31 +195,14 @@ Confirm:
 - Antigravity CLI records installation and structural discovery evidence while
   live Aegis skill loading, task routing, and session refresh remain pending
   verification; preserve the local eligibility blocker as environment-bound.
-  Antigravity IDE and Antigravity App require their own fresh evidence
+  Antigravity IDE and Antigravity App are documentation-only
 - `docs/testing.md` names `tests/antigravity/run-tests.sh` and its
   `--integration` lane as the current Antigravity CLI verification entrypoints
-- CC GUI is described as a structural JetBrains IDEA plugin layer target,
-  direct `~/.agents/skills/<skill-name>/SKILL.md` skill-directory exposure is
-  preserved for its OpenAI/GPT provider scanner regardless of selected GPT
-  model profile, and host adapter event normalization is not claimed as
-  Aegis-owned
 - Pi CLI is described as a structural Agent Skills / Pi package host surface,
   not current release-level fresh smoke closeout
 - OMP (Oh My Pi) is described as a structural `~/.agents/skills/` skill-view
   host surface whose automatic entry and routing guard come from the Aegis
   extension rather than `alwaysApply`, not current release-level fresh smoke closeout
-- OpenClaw is described as individual local `SKILL.md` skill-directory install,
-  not a canonical whole-repo `git:GanyuanRan/Aegis` install
-- Hermes Agent is described as structural skill-host exposure until a fresh
-  Hermes install smoke proves the current local discovery path
-- ZCode is described as a structural host target that natively reads
-  `.claude-plugin/marketplace.json` (Claude Code plugin format), so the
-  existing Claude Code plugin skeleton works with zero code changes, not as
-  fresh live smoke closeout
-- Grok Build is described through one canonical Aegis exposure route at a
-  time: updater-managed `$GROK_HOME/skills` direct-child entries, explicit
-  `[skills] paths`, or a Claude-compatible plugin. `grok inspect --json`
-  enumeration is not misrepresented as clean-install and live-trigger closeout
 - Gemini CLI is described as retired and unsupported by Aegis; enterprise,
   Google Cloud, and paid API-key caveats remain explicit so the repository does
   not imply that the upstream CLI itself has ceased to exist

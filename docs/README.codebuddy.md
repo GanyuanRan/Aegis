@@ -1,5 +1,10 @@
 # Aegis for CodeBuddy
 
+> **Documentation-only since 2.20.0.** Aegis has not been verified in a live CodeBuddy
+> session, and its host-specific checks and adapter files are no longer
+> maintained. The steps below may be out of date. See the
+> [host status](current/AEGIS_HOST_COMPATIBILITY_MATRIX_SNAPSHOT.md#32b-documentation-only-hosts).
+
 Guide for using Aegis with CodeBuddy through CodeBuddy's native skills and
 plugin-compatible distribution paths.
 
@@ -29,9 +34,8 @@ Aegis now ships a CodeBuddy plugin skeleton:
 - `skills/`
 - `hooks/`
 
-This means CodeBuddy is a supported product target. It does **not** mean
-CodeBuddy has current release-level fresh smoke evidence yet. The current
-compatibility matrix still records CodeBuddy as pending broader host rollout.
+These files still ship, but they are no longer maintained for CodeBuddy, and
+CodeBuddy has no live evidence.
 
 ## Recommended Complete Installation
 

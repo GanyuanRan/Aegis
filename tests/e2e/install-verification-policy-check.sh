@@ -18,21 +18,11 @@ host_docs=(
     "docs/README.codex.md"
     "docs/README.opencode.md"
     "docs/README.claude-code.md"
-    "docs/README.cc-gui.md"
-    "docs/README.codebuddy.md"
-    "docs/README.deepseek-tui.md"
     "docs/README.deepseek-harness.md"
-    "docs/README.trae.md"
-    "docs/README.copilot.md"
-    "docs/README.qoder.md"
     "docs/README.kimi-code.md"
     "docs/README.antigravity.md"
     "docs/README.pi.md"
     "docs/README.omp.md"
-    "docs/README.openclaw.md"
-    "docs/README.hermes-agent.md"
-    "docs/README.zcode.md"
-    "docs/README.grok-build.md"
 )
 
 for file in "${root_docs[@]}"; do

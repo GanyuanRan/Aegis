@@ -120,17 +120,13 @@ run_check "workspace helper resolution" bash "$SCRIPT_DIR/workspace-helper-resol
 run_check "project bootstrap policy" bash "$SCRIPT_DIR/project-bootstrap-policy-check.sh"
 run_check "trigger health policy" bash "$SCRIPT_DIR/trigger-health-check.sh"
 run_check "context semantic infrastructure" bash "$SCRIPT_DIR/context-semantic-infrastructure-check.sh"
+run_check "documentation-only hosts" bash "$SCRIPT_DIR/documentation-only-hosts-check.sh"
 run_check "Antigravity host boundary" bash "$SCRIPT_DIR/antigravity-host-boundary-check.sh"
-run_check "CC GUI host boundary" bash "$SCRIPT_DIR/cc-gui-host-boundary-check.sh"
 run_check "Pi host boundary" bash "$SCRIPT_DIR/pi-host-boundary-check.sh"
 run_check "OMP host boundary" bash "$SCRIPT_DIR/omp-host-boundary-check.sh"
 run_check "Pi/OMP shared extension core" bash tests/pi-omp-extensions/test-shared-core.sh
-run_check "popular agent host boundary" bash "$SCRIPT_DIR/popular-agent-host-boundary-check.sh"
 run_check "Kimi Code CLI deterministic" bash tests/kimi-code/run-tests.sh
-run_check "ZCode host boundary" bash "$SCRIPT_DIR/zcode-host-boundary-check.sh"
-run_check "Grok Build host boundary" bash "$SCRIPT_DIR/grok-build-host-boundary-check.sh"
 run_check "DeepSeek Harness host boundary" bash "$SCRIPT_DIR/deepseek-harness-host-boundary-check.sh"
-run_check "Copilot + Qoder host boundary" bash "$SCRIPT_DIR/copilot-qoder-host-boundary-check.sh"
 run_check "workflow quality policy" bash "$SCRIPT_DIR/workflow-quality-check.sh"
 run_check "agentic benchmark policy" bash "$SCRIPT_DIR/agentic-benchmark-check.sh"
 run_check "agentic benchmark observable outcome scoring" bash "$SCRIPT_DIR/agentic-benchmark-outcome-check.sh"

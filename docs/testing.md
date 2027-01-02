@@ -188,9 +188,8 @@ Notes:
   the integration suite should fail as a host-contract regression.
 - Use `ANTIGRAVITY_CMD=/path/to/agy` when the executable is not directly on
   `PATH`.
-- The current suite is CLI-first only. `Antigravity IDE` and `Antigravity App`
-  remain structural target surfaces until they have their own fresh host smoke
-  slice.
+- The suite covers the CLI only. `Antigravity IDE` and `Antigravity App` are
+  documentation-only.
 
 ### Kimi Code Automatic-Routing Tests
 
@@ -214,31 +213,6 @@ The live lane runs five non-mutating prompts through `kimi -p` with
 and covers a resumed session. Missing CLI, login, provider credentials, or
 third-party trust confirmation is environment-bound evidence, not a passing
 live-host verdict.
-
-### Grok Build Structural Host Tests
-
-The Grok Build boundary check validates the native skill root, updater
-defaults, config example, duplicate-exposure guard, public compatibility
-wording, and release-surface links without changing the current user's Grok
-profile:
-
-```bash
-bash tests/e2e/grok-build-host-boundary-check.sh
-python tests/helpers/test_aegis_update.py -k grok
-```
-
-For an environment-bound discovery readback on a machine with Grok Build:
-
-```bash
-grok --version
-grok inspect --json
-```
-
-`grok inspect --json` proves what the current Grok profile can enumerate. It
-does not by itself prove a clean install, live skill triggering, or
-release-level host closeout. Check that every Aegis skill name has one
-canonical source; native Grok skills, `[skills] paths`, shared Agent Skills,
-and Claude-compatible plugins can otherwise expose duplicate Aegis copies.
 
 ### DeepSeek Harness Bundle Host Tests
 

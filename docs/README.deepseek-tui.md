@@ -1,5 +1,10 @@
 # Aegis for DeepSeek-TUI
 
+> **Documentation-only since 2.20.0.** Aegis has not been verified in a live DeepSeek-TUI
+> session, and its host-specific checks and adapter files are no longer
+> maintained. The steps below may be out of date. See the
+> [host status](current/AEGIS_HOST_COMPATIBILITY_MATRIX_SNAPSHOT.md#32b-documentation-only-hosts).
+
 Guide for using Aegis with DeepSeek-TUI through its native `SKILL.md`
 discovery.
 
