@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 SPEC_FIELDS = {"name", "description", "license", "compatibility", "metadata", "allowed-tools"}
 HOST_EXTENSION_FIELDS = {
-    # OMP injects an alwaysApply skill into the system prompt (docs/README.omp.md).
+    # OMP parses alwaysApply on skills but does not inject them (docs/README.omp.md).
     "alwaysApply": {"using-aegis"},
 }
 NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")

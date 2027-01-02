@@ -18,7 +18,6 @@ root_readme="README.md"
 zh_readme="README.zh-CN.md"
 omp_guide="docs/README.omp.md"
 pi_guide="docs/README.pi.md"
-using_aegis="skills/using-aegis/SKILL.md"
 shared_core="extensions/shared/aegis-bootstrap.ts"
 omp_ext="extensions/omp/index.ts"
 pi_ext="extensions/pi/index.ts"
@@ -44,9 +43,6 @@ for f in "$shared_core" "$pi_ext" "$omp_ext"; do
         fail "extension file exists: $f"
     fi
 done
-
-assert_contains "$using_aegis" "alwaysApply: true" \
-    "using-aegis is marked alwaysApply for OMP native injection"
 
 assert_contains "$matrix" "\`OMP \(Oh My Pi\)\`" \
     "compatibility matrix lists OMP (Oh My Pi)"
@@ -87,10 +83,12 @@ assert_contains "$omp_guide" "@oh-my-pi/pi-coding-agent" \
     "OMP guide documents the OMP CLI package"
 assert_contains "$omp_guide" "~/.agents/skills/" \
     "OMP guide documents agents-provider skill discovery"
-assert_contains "$omp_guide" "alwaysApply" \
-    "OMP guide documents alwaysApply native injection"
-assert_contains "$omp_guide" "~/.omp/agent/extensions/" \
-    "OMP guide documents extension loading root"
+assert_contains "$omp_guide" "~/.omp/agent/aegis/extensions/omp" \
+    "OMP guide registers the extension through config.yml"
+assert_contains "$omp_guide" "Installing the skills alone does not put the compact Aegis hot path" \
+    "OMP guide says automatic entry needs the extension"
+assert_not_contains "$omp_guide" "cp -R .*extensions/\\*" \
+    "OMP guide does not document the copied layout OMP cannot load"
 assert_contains "$omp_guide" "aegis-update\\.py register[[:space:]]+\\\\?[[:space:]]+--host omp|aegis-update\\.py register --host omp" \
     "OMP guide registers host-scoped update metadata"
 assert_contains "$omp_guide" "Aegis goal:" \
