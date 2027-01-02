@@ -353,22 +353,30 @@ try {
     }
     console.log('  [PASS] Bootstrap read at startup stays present and identical');
 
-    // Unreadable at startup: no bootstrap yet, then recovery without a reload.
-    fs.renameSync(skill, moved);
-    const lateHooks = await AegisPlugin({ client: {}, directory: path.dirname(pluginPath) });
-    const injectLate = async () => {
-        const request = { messages: [{ info: { id: 'm-late', sessionID: 'late-s1', role: 'user' }, parts: [{ id: 'p1', type: 'text', text: 'hello' }] }] };
-        await lateHooks['experimental.chat.messages.transform']({}, request);
-        return request.messages[0].parts[0].text;
+    // Missing or empty at startup: no bootstrap yet, then recovery without a reload.
+    const skillFile = path.join(skill, 'SKILL.md');
+    const content = fs.readFileSync(skillFile, 'utf8');
+    const faults = {
+        missing: [() => fs.renameSync(skill, moved), () => fs.renameSync(moved, skill)],
+        empty: [() => fs.writeFileSync(skillFile, ''), () => fs.writeFileSync(skillFile, content)],
     };
-    const missing = await injectLate();
-    fs.renameSync(moved, skill);
-    const recovered = await injectLate();
-    if (missing !== 'hello' || !recovered.includes('CANONICAL_ROOT_MARKER_24680') || recovered !== await injectLate()) {
-        console.error('  [FAIL] bootstrap did not recover after the skill became readable');
-        process.exitCode = 1;
-    } else {
-        console.log('  [PASS] Bootstrap recovers once the skill becomes readable');
+    for (const [fault, [breakSkill, restoreSkill]] of Object.entries(faults)) {
+        breakSkill();
+        const lateHooks = await AegisPlugin({ client: {}, directory: path.dirname(pluginPath) });
+        const injectLate = async () => {
+            const request = { messages: [{ info: { id: 'm-late', sessionID: 'late-s1', role: 'user' }, parts: [{ id: 'p1', type: 'text', text: 'hello' }] }] };
+            await lateHooks['experimental.chat.messages.transform']({}, request);
+            return request.messages[0].parts[0].text;
+        };
+        const before = await injectLate();
+        restoreSkill();
+        const recovered = await injectLate();
+        if (before !== 'hello' || !recovered.includes('CANONICAL_ROOT_MARKER_24680') || recovered !== await injectLate()) {
+            console.error(`  [FAIL] bootstrap did not recover after a ${fault} skill file came back`);
+            process.exitCode = 1;
+        } else {
+            console.log(`  [PASS] Bootstrap recovers after a ${fault} skill file comes back`);
+        }
     }
 } finally {
     if (fs.existsSync(moved)) fs.renameSync(moved, skill);

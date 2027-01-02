@@ -304,6 +304,9 @@ Override `OPENCODE_TEST_MODEL` to a model/provider pair that is valid on your ma
 2. Check that the plugin is loading (see above)
 3. Check that `~/.config/opencode/skills/<skill-name>/SKILL.md` (or the test HOME equivalent) exists after startup
 4. Each skill needs a `SKILL.md` file with valid YAML frontmatter
+5. If the whole Aegis `skills/` directory was missing when OpenCode started,
+   restart OpenCode after restoring it. The bootstrap comes back by itself, but
+   OpenCode does not pick up the skills until the restart
 
 ### Project workspace support not verified
 
