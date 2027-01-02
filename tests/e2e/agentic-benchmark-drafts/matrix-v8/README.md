@@ -64,7 +64,49 @@ started.
 
 After these runs the convention on annotations was narrowed to `contacts.py`,
 and `acceptance.py` was changed to judge tables, assertions, error-code checks
-and reporting commands by meaning. The changed case has not been run live.
+and reporting commands by meaning.
+
+2026-12-31, the changed case, 2.18.0 plan skills (old) against the revised
+`executing-plans` and `subagent-driven-development` (new). Tokens include
+subagents:
+
+| | Old | New |
+|---|---|---|
+| `Implement docs/plan.md.` | 1 of 4 pass | 3 of 4 pass |
+| Mean input tokens | 2,662,000 | 1,356,000 |
+| Runs that used subagents | 1 of 4 (7,526,000) | 0 of 4 |
+| Mean input tokens of the inline runs | 1,041,000 | 1,356,000 |
+| Same prompt plus `Use subagents for the tasks.` | 0 of 2 pass | 2 of 2 pass |
+| Input tokens | 18,469,000 and 23,442,000 | 10,230,000 and 7,012,000 |
+| Run time | 58 and 61 min | 33 and 27 min |
+
+- All five old failures missed a check for some error codes. Both old runs with
+  requested subagents used 12 reviewers and still missed it. The one new
+  failure missed it too and also edited a function the conventions protect.
+- The scorer was corrected after reading the outputs: it had required each seed
+  assertion to survive literally, which rejected stronger or equivalent
+  rewrites. It now checks that the project's tests still notice faults the
+  seed tests notice. Before the correction the first row was 0 of 4 and 1 of 4.
+- That check was made stricter once more after the run projects were deleted
+  (lost store changes, lost file writes), so these runs were not scored with
+  its final form.
+- The new text was written after studying this case, so this is not independent
+  evidence, and the samples are small.
+
+2027-01-01, the plan skills after review of PR #138, same case, final scorer:
+
+| | Passed | Input tokens |
+|---|---|---|
+| Plain prompt | 3 of 4 | 468,000, 613,000, 1,161,000 and 2,495,000 |
+| Subagents requested | 1 of 2 | 7,056,000 and 11,142,000 |
+
+- A fifth plain run lost its model connection before editing anything and was
+  replaced.
+- The failed plain run missed the error-code checks again. It was also the only
+  one that requested a review; the reviewer found a real decoding bug, but not
+  the missing checks.
+- The failed subagent run named the commands for `bad-store` in a sentence under
+  the table. The scorer reads only the table; by meaning that run is correct.
 
 ## Needed before adoption
 

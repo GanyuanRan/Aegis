@@ -433,14 +433,16 @@ explicit isolated host configuration and plugin discovery boundaries.
 
 ### What It Tests
 
-The integration test verifies the `subagent-driven-development` skill correctly:
+The integration test asks the agent to follow these `subagent-driven-development`
+rules. It checks the outcome and that subagents were used; it does not check the
+individual rules automatically:
 
-1. **Plan Loading**: Reads the plan once at the beginning
+1. **Plan Loading**: Reads the plan at the beginning and again at closeout
 2. **Full Task Text**: Provides complete task descriptions to subagents (doesn't make them read files)
 3. **Self-Review**: Ensures subagents perform self-review before reporting
-4. **Review Order**: Runs spec compliance review before code quality review
-5. **Review Loops**: Uses review loops when issues are found
-6. **Independent Verification**: Spec reviewer reads code independently, doesn't trust implementer reports
+4. **Review Timing**: Dispatches one review of the whole change after all tasks
+5. **Findings**: Fixes Critical and Important findings
+6. **Independent Verification**: The reviewer reads code independently, doesn't trust implementer reports
 
 ### How It Works
 

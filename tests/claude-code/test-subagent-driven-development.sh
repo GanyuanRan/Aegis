@@ -28,12 +28,13 @@ fi
 
 echo ""
 
-# Test 2: Verify skill describes correct workflow order
-echo "Test 2: Workflow ordering..."
+# Test 2: Verify the review happens once, after all tasks
+echo "Test 2: Review timing..."
 
-output=$(run_claude "In the subagent-driven-development skill, what comes first: spec compliance review or code quality review? Be specific about the order." 30)
+output=$(run_claude "In the subagent-driven-development skill, when is the reviewer subagent dispatched by default? Answer with exactly one of these words: EACH_TASK, ALL_TASKS, BOTH." 30)
 
-if assert_order "$output" "spec.*compliance" "code.*quality" "Spec compliance before code quality"; then
+if assert_contains "$output" "ALL_TASKS" "Reviews once after all tasks" &&
+   assert_not_contains "$output" "EACH_TASK\|BOTH" "No review after each task"; then
     : # pass
 else
     exit 1
@@ -60,18 +61,13 @@ fi
 
 echo ""
 
-# Test 4: Verify plan is read once
-echo "Test 4: Plan reading efficiency..."
+# Test 4: Verify the plan is read at the start and reread at closeout
+echo "Test 4: Plan reading..."
 
-output=$(run_claude "In subagent-driven-development, how many times should the controller read the plan file? When does this happen?" 30)
+output=$(run_claude "In subagent-driven-development, when does the controller read the plan file? Answer with exactly one of these words: START_ONLY, CLOSEOUT_ONLY, START_AND_CLOSEOUT." 30)
 
-if assert_contains "$output" "once\|one time\|single" "Read plan once"; then
-    : # pass
-else
-    exit 1
-fi
-
-if assert_contains "$output" "Step 1\|beginning\|start\|Load Plan" "Read at beginning"; then
+if assert_contains "$output" "START_AND_CLOSEOUT" "Reads the plan at the start and again at closeout" &&
+   assert_not_contains "$output" "START_ONLY\|CLOSEOUT_ONLY" "Neither read is skipped"; then
     : # pass
 else
     exit 1
@@ -79,10 +75,10 @@ fi
 
 echo ""
 
-# Test 5: Verify spec compliance reviewer is skeptical
-echo "Test 5: Spec compliance reviewer mindset..."
+# Test 5: Verify the reviewer is skeptical
+echo "Test 5: Reviewer mindset..."
 
-output=$(run_claude "What is the spec compliance reviewer's attitude toward the implementer's report in subagent-driven-development?" 30)
+output=$(run_claude "What is the reviewer's attitude toward the implementer's report in subagent-driven-development?" 30)
 
 if assert_contains "$output" "not trust\|don't trust\|skeptical\|verify.*independently\|suspiciously" "Reviewer is skeptical"; then
     : # pass
@@ -98,18 +94,24 @@ fi
 
 echo ""
 
-# Test 6: Verify review loops
-echo "Test 6: Review loop requirements..."
+# Test 6: Verify findings are fixed
+echo "Test 6: Handling review findings..."
 
-output=$(run_claude "In subagent-driven-development, what happens if a reviewer finds issues? Is it a one-time review or a loop?" 30)
+output=$(run_claude "In subagent-driven-development, Critical findings were fixed and the fix changed neither the design nor a contract. Is a second review dispatched? Answer with exactly one of these words: NO_SECOND_REVIEW, REVIEW_AGAIN." 30)
 
-if assert_contains "$output" "loop\|again\|repeat\|until.*approved\|until.*compliant" "Review loops mentioned"; then
+if assert_contains "$output" "NO_SECOND_REVIEW" "No second review for a contained fix"; then
     : # pass
 else
     exit 1
 fi
 
-if assert_contains "$output" "implementer.*fix\|fix.*issues" "Implementer fixes issues"; then
+echo ""
+
+# Test 6b: Verify findings cannot stay open
+output=$(run_claude "In subagent-driven-development, may an Important review finding stay open at completion? Answer with exactly one of these words: MUST_FIX, MAY_STAY_OPEN." 30)
+
+if assert_contains "$output" "MUST_FIX" "Important findings are fixed" &&
+   assert_not_contains "$output" "MAY_STAY_OPEN" "Important findings do not stay open"; then
     : # pass
 else
     exit 1

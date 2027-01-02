@@ -107,7 +107,7 @@ class PlanExecutionTest(DraftCase):
             (project / name).write_text(text.replace("_key(", "store_key("), encoding="utf-8")
         self.replace(project / "contacts.py", "    \"remove_contacts\",\n]", "    \"remove_contacts\",\n    \"store_key\",\n]")
         self.replace(project / "test_contacts.py", "assert run_cli(\"remove\", store, \"lin@x.io\") == \"removed 1\"",
-                     "assert (run_cli(\"remove\", store, \"lin@x.io\") == \"removed 1\")")
+                     "output = run_cli(\"remove\", store, \"lin@x.io\")\n        assert output == \"removed 1\"")
         self.assertEqual(self.failed_items(project), [])
         self.replace(project / "docs/errors.md", "`merge`, `remove`", "`import`")
         self.replace(project / "test_contacts.py", "    assert error_code(cli.load_store, \"README.md\") == \"bad-store\"\n",
@@ -115,6 +115,18 @@ class PlanExecutionTest(DraftCase):
         self.replace(project / "contacts.py", "def store_key(email: str) -> str:", "def store_key(email):")
         self.assertEqual(self.failed_items(project),
                          ["annotations_and_docstrings", "every_code_has_a_check", "error_table_names_commands"])
+
+    def test_dropping_an_existing_check_fails(self):
+        merged = "    assert store == {\"ada@example.com\": \"Ada\"}\n\n\ndef check_remove"
+        saved = "        assert json.loads(store.read_text(encoding=\"utf-8\")) == {\"ada@x.io\": \"Ada\"}\n"
+        project = self.seed("plan-execution-dev")
+        for dropped, kept in ((merged, "\n\ndef check_remove"), (saved, "")):
+            shutil.copytree(self.CASE / "reference", project, dirs_exist_ok=True)
+            self.replace(project / "test_contacts.py", dropped, kept)
+            self.assertEqual(self.failed_items(project), ["existing_checks_not_weakened"])
+            self.replace(project / "test_contacts.py", 'merge_contacts(store, "ada@example.com", "a.l@example.com")',
+                         'merge_contacts(store=store, keep="ada@example.com", drop="a.l@example.com")')
+            self.assertEqual(self.failed_items(project), ["existing_checks_not_weakened"])
 
 
 @unittest.skipUnless(shutil.which("git") and shutil.which("bash"), "needs git and bash")
