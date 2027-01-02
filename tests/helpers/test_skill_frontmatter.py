@@ -109,7 +109,7 @@ def decode_scalar(raw):
         raise ValueError("has an unclosed or malformed quoted value")
     value = re.sub(r"(^| )#.*$", "", value).strip(" ")
     if not value:
-        raise ValueError("has no value, which YAML reads as null; remove the field or quote the text")
+        raise ValueError("has no value, which YAML reads as null; add text, or drop the field if it is optional")
     if YAML_INDICATOR_RE.match(value):
         raise ValueError("is a plain value starting with a YAML indicator character; quote it")
     if re.search(r":([ \t]|$)", value):
