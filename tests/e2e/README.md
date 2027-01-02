@@ -44,7 +44,7 @@ Entrypoints:
 - `goal-framing-check.sh`
 - `first-principles-review-check.sh`
 - `long-task-continuation-check.sh`
-- `grok-build-host-boundary-check.sh`
+- `documentation-only-hosts-check.sh`
 - `omp-host-boundary-check.sh`
 - `analyze-transcript.sh`
 
@@ -141,9 +141,8 @@ Workspace helper coverage:
 - `first-principles-review-check.sh` verifies that first-principles review is
   available as a lightweight compositional skill without entering the
   always-loaded hot path or claiming authority.
-- `grok-build-host-boundary-check.sh` verifies Grok Build's native
-  direct-child discovery defaults, explicit config alternative, duplicate
-  exposure guard, updater registration, and structural support wording.
+- `documentation-only-hosts-check.sh` verifies that every host in compatibility
+  snapshot §3.2b has a guide with the documentation-only notice.
 - `deepseek-harness-host-boundary-check.sh` verifies the official DeepSeek
   Harness identity, native DSH bundle manifest/adapter, package-owned skill
   exposure, explicit direct-child compatibility path, duplicate-exposure guard,

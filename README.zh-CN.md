@@ -167,10 +167,10 @@ Aegis 保留多宿主、plugin-installable 的分发目标。
 | 宿主组 | 当前状态 | 从这里开始 |
 | --- | --- | --- |
 | `Codex`, `OpenCode` | 当前 method-pack 范围内已有 fresh evidence | [Codex](docs/README.codex.md), [OpenCode](docs/README.opencode.md) |
-| `Claude Code`, `CodeBuddy`, `DeepSeek-TUI`, `DeepSeek Harness`, `Trae`, `GitHub Copilot`, `Qoder`, `Kimi Code CLI`, `ZCode`, `Grok Build` | 已有安装说明；release-level fresh host smoke 仍待补证 | [Claude Code](docs/README.claude-code.md), [CodeBuddy](docs/README.codebuddy.md), [DeepSeek-TUI](docs/README.deepseek-tui.md), [DeepSeek Harness](docs/README.deepseek-harness.md), [Trae](docs/README.trae.md), [GitHub Copilot](docs/README.copilot.md), [Qoder](docs/README.qoder.md), [Kimi Code CLI](docs/README.kimi-code.md), [ZCode](docs/README.zcode.md), [Grok Build](docs/README.grok-build.md) |
-| `CC GUI (JetBrains IDEA)` | Claude Code / OpenAI-GPT 通道的 IDE 插件层结构性支持；release-level fresh host smoke 仍待补证 | [CC GUI](docs/README.cc-gui.md) |
-| `Antigravity CLI`, `Antigravity IDE`, `Antigravity App` | `Antigravity CLI` 已有安装与结构性发现证据；真机 Aegis skill 加载、任务路由及会话刷新仍待验证；`IDE/App` 仍是结构性目标 | [Antigravity](docs/README.antigravity.md) |
-| `Pi CLI`, `OMP`, `OpenClaw`, `Hermes Agent` | 结构性 Agent Skills / `SKILL.md` skill-host 适配；release-level fresh host smoke 仍待补证 | [Pi CLI](docs/README.pi.md), [OMP](docs/README.omp.md), [OpenClaw](docs/README.openclaw.md), [Hermes Agent](docs/README.hermes-agent.md) |
+| `Claude Code`, `OMP`, `Pi CLI`, `Kimi Code CLI` | 已在 Linux 上小样本实测技能发现与选用（2027-01-02）；尚无发布级验证结论 | [Claude Code](docs/README.claude-code.md), [OMP](docs/README.omp.md), [Pi CLI](docs/README.pi.md), [Kimi Code CLI](docs/README.kimi-code.md) |
+| `DeepSeek Harness` | 已用 Linux 命令行验证 bundle 安装、技能发现和一类任务（2027-01-02）；桌面版仍未测试 | [DeepSeek Harness](docs/README.deepseek-harness.md) |
+| `Antigravity CLI` | 已验证安装与结构性发现；真机技能加载、任务路由和会话刷新仍待验证 | [Antigravity](docs/README.antigravity.md) |
+| `CC GUI`, `CodeBuddy`, `DeepSeek-TUI`, `Trae`, `GitHub Copilot`, `Qoder`, `Grok Build`, `Cursor`, `Windsurf`, `Antigravity IDE`, `Antigravity App`, `OpenClaw`, `Hermes Agent`, `ZCode` | 仅保留文档：有安装说明，但未在真实宿主中验证过 Aegis | [CC GUI](docs/README.cc-gui.md), [CodeBuddy](docs/README.codebuddy.md), [DeepSeek-TUI](docs/README.deepseek-tui.md), [Trae](docs/README.trae.md), [GitHub Copilot](docs/README.copilot.md), [Qoder](docs/README.qoder.md), [Grok Build](docs/README.grok-build.md), [Cursor](.cursor/INSTALL.md), [Windsurf](.windsurf/INSTALL.md), [Antigravity](docs/README.antigravity.md), [OpenClaw](docs/README.openclaw.md), [Hermes Agent](docs/README.hermes-agent.md), [ZCode](docs/README.zcode.md) |
 | `Gemini CLI` | 已退役；Aegis 不再分发或验证 Gemini CLI 适配器 | [兼容性矩阵](docs/current/AEGIS_HOST_COMPATIBILITY_MATRIX_SNAPSHOT.md) |
 
 对外声明支持状态前，先读：

@@ -49,6 +49,21 @@ DeepSeek Harness is currently a developer preview and warns that compatibility
 breaking changes are expected. This guide records implemented structural bundle
 support; it does not claim current release-level live routing evidence.
 
+### Live Readback (2027-01-02)
+
+Linux container, DSH CLI 0.4.0-rc.2, model `gpt-6.1-sol` through a custom
+provider. Aegis was the 2.19.0 npm tarball built from commit `d0fdb2d`, before one
+later release-notes edit.
+
+- In the headless profile, one session listed all 23 skills and another had the
+  router text in context.
+- Three of three failing-test tasks loaded `systematic-debugging` and fixed the bug.
+- The tarball built from tag `v2.19.0` installed into a Web profile, upgraded from
+  registry version 2.18.0 and was removed cleanly.
+
+This is one model and one kind of task at session startup. Desktop, resume, clear,
+compact, Windows and macOS were not tested.
+
 ## Prerequisites
 
 The package declares DSH host peers with a `>=0.1.0-rc.6` admission floor and

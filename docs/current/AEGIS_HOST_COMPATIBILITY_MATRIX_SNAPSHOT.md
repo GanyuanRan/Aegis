@@ -22,7 +22,7 @@ It does not answer:
 ## 2. Snapshot Date
 
 The current snapshot is based on fresh evidence and current docs landed as of
-`2026-10-17`.
+`2027-01-02`.
 
 ---
 
@@ -46,31 +46,46 @@ warning visibility and diagnostic limits are owned by that guide and
 | Host | Current Status | Why Not Yet |
 | --- | --- | --- |
 | `Claude Code` | Has install guide and plugin skeleton; dated live readback 2027-01-02; no current release-level fresh smoke verdict | `docs/README.claude-code.md` records the readback: install, discovery and the startup hook passed on Linux; skill selection depended on the model, and an Anthropic account and Windows remain untested |
-| `CC GUI (JetBrains IDEA)` | Structural IDE plugin layer target for Claude Code / OpenAI-GPT provider paths; no current release-level fresh smoke verdict | `docs/README.cc-gui.md` established; CC GUI's OpenAI/Codex provider scanner expects direct `.agents/skills/<skill-name>/SKILL.md` skill directories regardless of the selected GPT model profile, so Aegis must expose individual skills rather than only an umbrella `~/.agents/skills/aegis` directory; live IDE plugin smoke and host adapter event rendering remain deferred |
-| `CodeBuddy` | Has `.codebuddy-plugin/` skeleton and native `SKILL.md` manual install instructions; no current release-level fresh smoke verdict | `docs/README.codebuddy.md` established; evidence from CodeBuddy skills/plugin docs and this repo's `.codebuddy-plugin/`; real host regression still deferred |
-| `DeepSeek-TUI` | Native `SKILL.md` discovery supports manual installation; no current release-level fresh smoke verdict | `docs/README.deepseek-tui.md` established; evidence from DeepSeek-TUI README/source discovery contract; real host regression still deferred |
-| `DeepSeek Harness` | Native DSH bundle installation, filesystem skill discovery, and runtime-context router contribution support structural install; no current release-level fresh smoke verdict | `docs/README.deepseek-harness.md` established; the default path is the thin Aegis `dsh.bundle`, which registers the package-owned `skills/` tree and registers a compact router with native `systemPrompt.context`; the host admits it into scheduled requests without Aegis inbox injection; updater-managed direct-child exposure under `$DSH_HOME/skills` remains an explicit compatibility mode without that bootstrap; the official host remains a developer preview with compatibility-breaking changes expected, and it is separate from DeepSeek-TUI |
-| `Trae` | Native `SKILL.md` discovery supports manual installation; no current release-level fresh smoke verdict | `docs/README.trae.md` established; evidence from Trae skills docs; real host regression still deferred |
-| `GitHub Copilot` | Supports repository skills, instructions, and hooks; no current release-level fresh smoke verdict | `docs/README.copilot.md` established; evidence from GitHub Copilot agent skills, repository instructions, and hooks docs; Aegis exposes repository skills as `.github/skills/aegis-<skill-name>/SKILL.md`, verified as a prefixed direct-child compatibility view, but real host regression is still deferred |
-| `Qoder` | Native `SKILL.md` discovery and rules surfaces support structural install; no current release-level fresh smoke verdict | `docs/README.qoder.md` established; evidence from Qoder skills and rules docs, but real host regression is still deferred |
-| `Kimi Code CLI` | Native plugin bootstrap and Agent Skills discovery are structurally supported; no current release-level fresh smoke verdict | `docs/README.kimi-code.md` established; the default automatic path uses root `kimi.plugin.json` with `sessionStart.skill = using-aegis`; updater-managed direct-child exposure under `$KIMI_CODE_HOME/skills/` (`~/.kimi-code/skills/` by default) remains the explicit compatibility mode, while `~/.agents/skills/` is only a shared fallback; these exposure routes must not be enabled together |
-| `Grok Build` | Native Agent Skills, `AGENTS.md`, extra `[skills] paths`, and Claude-compatible plugin discovery support structural install; no current release-level fresh smoke verdict | `docs/README.grok-build.md` established; updater-managed direct-child exposure defaults to `$GROK_HOME/skills/` (`~/.grok/skills/` by default), while config-path and Claude-plugin discovery remain alternatives that must not be enabled as duplicate Aegis owners; local `grok inspect --json` evidence confirms enumeration but not clean-install or live-trigger closeout |
-| `Cursor` | Has `.cursor/INSTALL.md` install guide; no current release-level fresh smoke verdict | Structural goal established; not yet entered the current host regression slice |
-| `Windsurf` | Has `.windsurf/INSTALL.md` install guide; no current release-level fresh smoke verdict | Structural goal established; not yet entered the current host regression slice |
+| `DeepSeek Harness` | Native DSH bundle installation, filesystem skill discovery, and runtime-context router contribution support structural install; dated live readback 2027-01-02; no current release-level fresh smoke verdict | `docs/README.deepseek-harness.md` established; the default path is the thin Aegis `dsh.bundle`, which registers the package-owned `skills/` tree and registers a compact router with native `systemPrompt.context`; the host admits it into scheduled requests without Aegis inbox injection; updater-managed direct-child exposure under `$DSH_HOME/skills` remains an explicit compatibility mode without that bootstrap; the official host remains a developer preview with compatibility-breaking changes expected, and it is separate from DeepSeek-TUI |
+| `Kimi Code CLI` | Native plugin bootstrap and Agent Skills discovery are structurally supported; dated live readback 2027-01-02; no current release-level fresh smoke verdict | `docs/README.kimi-code.md` established; the default automatic path uses root `kimi.plugin.json` with `sessionStart.skill = using-aegis`; updater-managed direct-child exposure under `$KIMI_CODE_HOME/skills/` (`~/.kimi-code/skills/` by default) remains the explicit compatibility mode, while `~/.agents/skills/` is only a shared fallback; these exposure routes must not be enabled together |
 | `Antigravity CLI` | Active closeout target; installation and structural discovery verified; live Aegis skill loading, task routing, and session refresh remain pending verification | Local Windows evidence (`agy 1.4.0`, 2026-10-17) covers installation, plugin lifecycle, direct-child exposure and doctor state; plugin discovery for skills and agents is a host contract, not live Aegis routing proof. Local sessions were eligibility-blocked. See `docs/README.antigravity.md`, `tests/antigravity/*`, and `docs/testing.md`. |
-| `Antigravity IDE` | Structural target retained; no current release-level fresh smoke verdict | Google positions Antigravity IDE as an editor surface with global or workspace-specific Skills, MCPs, and JSON Hooks; this shape is not the active closeout slice and still needs fresh verification |
-| `Antigravity App` | Structural target retained; no current release-level fresh smoke verdict | Google Antigravity 2.x app / project platform can carry Aegis method-pack projections, but this shape is not the active closeout slice and no live host closeout has been run |
-| `Pi CLI` | Agent Skills and Pi package surface supports method-pack exposure; no current release-level fresh smoke verdict | Pi documents skill discovery from `~/.pi/agent/skills/`, `~/.agents/skills/`, `.pi/skills/`, package `skills/` directories or `pi.skills` entries, and `pi install git:github.com/GanyuanRan/Aegis` package installs; Aegis now ships a Pi extension (`pi.extensions` manifest entry) that injects the compact using-aegis hot path and a routing guard through Pi's `context`/`message_end`/`tool_call`/`tool_result` events; Aegis still needs current release live smoke before claiming host closeout |
+| `Pi CLI` | Agent Skills and Pi package surface supports method-pack exposure; dated live readback 2027-01-02; no current release-level fresh smoke verdict | Pi documents skill discovery from `~/.pi/agent/skills/`, `~/.agents/skills/`, `.pi/skills/`, package `skills/` directories or `pi.skills` entries, and `pi install git:github.com/GanyuanRan/Aegis` package installs; Aegis now ships a Pi extension (`pi.extensions` manifest entry) that injects the compact using-aegis hot path and a routing guard through Pi's `context`/`message_end`/`tool_call`/`tool_result` events; live discovery, automatic entry and selection passed on Linux with Pi 1.12.0, while Windows, an update to a newer version and the routing guard remain untested |
 | `OMP (Oh My Pi)` | Agent Skills `agents` provider (`~/.agents/skills/`), and extension loading support structural exposure; dated live readback 2027-01-02; no current release-level fresh smoke verdict | `docs/README.omp.md` established; OMP is a fork of Pi that discovers `~/.agents/skills/`, auto-discovers `~/.omp/agent/extensions/<name>/index.ts`, loads paths listed in `config.yml`, and accepts `omp.extensions` / `pi.extensions` package manifests; it does not inject `alwaysApply` skills, so automatic `using-aegis` entry needs the Aegis extension; live discovery and selection passed on Linux with OMP 19.9.2 and `gpt-6.1-sol`, while Windows, an actual update and the routing guard remain untested |
-| `OpenClaw` | Native `SKILL.md` skill installer supports local skill directories; no current release-level fresh smoke verdict | `docs/README.openclaw.md` established; evidence from OpenClaw `openclaw skills install` docs that Git/local installs expect `SKILL.md` at the source root; Aegis is multi-skill, so individual skill-directory install is the structural path pending live smoke |
-| `Hermes Agent` | Skills Hub / `~/.hermes/skills/` skill host surface supports method-pack exposure; no current release-level fresh smoke verdict | `docs/README.hermes-agent.md` established; evidence from Hermes Skills Hub, documented local skills path, GitHub path installs, and built-in coding delegation skills; live host regression still deferred |
-| `ZCode` | Depth-1 `~/.agents/skills/<skill-name>/SKILL.md` skill discovery (like CC GUI and Windsurf) plus Claude-Code-compatible plugin marketplace reading `.claude-plugin/marketplace.json`; direct-child exposure is now updater-maintained at register/update time; reads `AGENTS.md`; no current release-level fresh smoke verdict | `docs/README.zcode.md` established; evidence from ZCode plugin and skill official docs; Aegis's existing `.claude-plugin/` skeleton works with zero code changes, but live host regression still deferred |
 
 ### 3.2a Retired Host Surfaces
 
 | Host | Current Status | Retirement Boundary |
 | --- | --- | --- |
 | `Gemini CLI` | Retired; unsupported by Aegis | Google announced the consumer transition on `2026-05-19`; service stopped on `2026-06-18` for free usage, Google AI Pro / Ultra, and Gemini Code Assist for individuals, while Enterprise Standard / Enterprise, Google Cloud, and paid API-key paths remained outside that boundary. Aegis no longer ships `GEMINI.md`, `gemini-extension.json`, or a Gemini-specific tool mapping. This is an explicit Aegis product-support retirement rather than a claim that Gemini CLI no longer exists. Historical migration guidance remains in `docs/README.antigravity.md`. |
+
+### 3.2b Documentation-Only Hosts
+
+The 2.20.0 review moved these hosts here because no live evidence exists and no
+outside issue showed them in use. The absence of issues does not prove that
+nobody uses them. Each guide stays and is marked unverified. Files that already
+ship for a host, such as plugin metadata, hooks and updater defaults, are kept so
+existing installs do not break, but they are no longer maintained for that host.
+This is not a support claim.
+
+A host returns to §3.2 with a live run that follows the
+[Host Closeout Recipe](AEGIS_METHOD_PACK_RELEASE_CHECKLIST.md#host-closeout-recipe).
+
+| Host | Existing evidence | Install notes |
+| --- | --- | --- |
+| `CC GUI (JetBrains IDEA)` | Vendor documentation only; no live run | [Guide](../README.cc-gui.md) |
+| `CodeBuddy` | Plugin metadata still ships; no live run | [Guide](../README.codebuddy.md) |
+| `DeepSeek-TUI` | Vendor documentation only; no live run | [Guide](../README.deepseek-tui.md) |
+| `Trae` | Vendor documentation only; no live run | [Guide](../README.trae.md) |
+| `GitHub Copilot` | Vendor documentation only; no live run | [Guide](../README.copilot.md) |
+| `Qoder` | Vendor documentation only; no live run | [Guide](../README.qoder.md) |
+| `Grok Build` | Skill listing checked with `grok inspect --json`; no live task | [Guide](../README.grok-build.md) |
+| `Cursor` | Plugin metadata still ships; no live run | [Guide](../../.cursor/INSTALL.md) |
+| `Windsurf` | Vendor documentation only; no live run | [Guide](../../.windsurf/INSTALL.md) |
+| `Antigravity IDE` | None; CLI evidence does not carry over | [Guide](../README.antigravity.md) |
+| `Antigravity App` | None; CLI evidence does not carry over | [Guide](../README.antigravity.md) |
+| `OpenClaw` | Vendor documentation only; no live run | [Guide](../README.openclaw.md) |
+| `Hermes Agent` | Vendor documentation only; no live run | [Guide](../README.hermes-agent.md) |
+| `ZCode` | Vendor documentation only; no live run | [Guide](../README.zcode.md) |
 
 ### 3.3 Hosts Requiring No Independent Adapter
 
@@ -114,6 +129,17 @@ A host listed in §3.2 keeps that status only while it keeps earning it:
 - The fresh-evidence tier in §3.1 remains `Codex` and `OpenCode`; this rule
   adds no release-time live smoke for other hosts.
 
+#### 2.20.0 Review Outcomes
+
+- Add evidence: `Claude Code`, `OMP (Oh My Pi)`, `Pi CLI`, `Kimi Code CLI` and
+  `DeepSeek Harness` gained a dated live readback on 2027-01-02, which restarts
+  their clock. Each guide lists what is still untested; for DeepSeek Harness that
+  includes the Desktop application.
+- Add evidence, still open: `Antigravity CLI` needs an account that passes the host's eligibility check.
+  If that account is still unavailable when 2.20.0 ships, it moves to §3.2b.
+- Documentation-only: the 14 hosts in §3.2b.
+- Retired: none.
+
 ---
 
 ## 4. What This Snapshot Means
@@ -127,42 +153,26 @@ The current snapshot only states:
    automatic router entry; updater-maintained direct-child discovery under
    `$KIMI_CODE_HOME/skills/` (`~/.kimi-code/skills/` by default) remains an
    explicit compatibility mode, and `~/.agents/skills/` remains a shared
-   fallback; exactly one route may be active, and fresh live routing evidence
-   is still pending
-3. `CC GUI (JetBrains IDEA)` can expose Aegis to its OpenAI/GPT provider path through direct `~/.agents/skills/<skill-name>/SKILL.md` directories, but the selected GPT model profile does not by itself change the skill discovery shape, and live IDE plugin behavior, reload behavior, and `Tool: exec_command` rendering remain fresh-smoke pending
-4. `CodeBuddy` can install Aegis via `.codebuddy-plugin/` or native `SKILL.md` discovery, but local CLI live smoke has not yet formed valid evidence
-5. `DeepSeek-TUI` can manually install Aegis skills via native `SKILL.md` discovery, but `/skill install github:GanyuanRan/Aegis` is not the current canonical path
-6. `Trae` can manually install Aegis skills via native `SKILL.md` discovery; `.agents/skills/` is an optional Trae capability, not Aegis's canonical Trae path
-7. `GitHub Copilot` can expose Aegis through `.github/skills/aegis-<skill-name>/SKILL.md`, `.github/copilot-instructions.md`, `.github/hooks/*.json`, and `AGENTS.md`; the prefixed repository skill view is a generated compatibility exposure over the canonical `skills/<skill-name>/SKILL.md` tree, and support remains structural until a fresh Copilot install and agent smoke proves it for the current release
-8. `Qoder` can expose Aegis through `~/.qoder/skills/`, `.qoder/skills/`, `.qoder/rules/`, and `AGENTS.md`, but support remains structural until a fresh Qoder install smoke proves it for the current release
-9. `Cursor` and `Windsurf` have structured install guides but have not yet entered release-level fresh smoke
-10. `Antigravity CLI` has verified installation and structural discovery evidence; live Aegis skill loading, task routing, and session refresh remain pending verification
-11. `Antigravity IDE` and `Antigravity App` remain structural targets and need their own fresh host evidence
-12. `Gemini CLI` support is retired; this does not upgrade Antigravity CLI, IDE,
+   fallback; exactly one route may be active. Live routing has a dated readback,
+   not a release-level verdict
+3. The hosts in §3.2b are documentation-only: their guides are kept but unverified
+4. `Antigravity CLI` has verified installation and structural discovery evidence; live Aegis skill loading, task routing, and session refresh remain pending verification
+5. `Gemini CLI` support is retired; this does not upgrade Antigravity CLI, IDE,
     or App beyond their separately evidenced current status
-13. `Pi CLI` can expose Aegis through `pi install git:github.com/GanyuanRan/Aegis`, Pi package `skills/` / `pi.skills` discovery, `~/.pi/agent/skills/`, `~/.agents/skills/`, or `.pi/skills/`, but support remains structural until a fresh Pi install smoke proves it for the current release
-14. `OpenClaw` can expose Aegis through individual local skill-directory installs, but `git:owner/repo` should not be written as the canonical whole-repo Aegis installer because OpenClaw expects `SKILL.md` at the source root
-15. `Hermes Agent` can expose Aegis through `~/.hermes/skills/` or documented GitHub path installs, but support remains structural until a fresh Hermes install smoke proves it for the current release
-16. `ZCode` can expose Aegis through updater-maintained depth-1 `~/.agents/skills/<skill-name>/SKILL.md` direct-child skill discovery (like CC GUI and Windsurf) and through its native `.claude-plugin/marketplace.json` reading (Claude Code plugin format), so the existing Claude Code plugin skeleton works with zero code changes; support remains structural until a fresh ZCode install smoke proves it for the current release
-17. `Warp`, as a terminal host, does not itself need an independent adapter
-18. The current method-pack still retains the cross-host installation goal
-19. "Support all plugin hosts" remains a product goal, not equivalent to "all hosts have current fresh closeout"
-20. Some hosts may require a compatibility exposure shape that differs from a
+6. `Pi CLI` can expose Aegis through `pi install git:github.com/GanyuanRan/Aegis`, Pi package `skills/` / `pi.skills` discovery, `~/.pi/agent/skills/`, `~/.agents/skills/`, or `.pi/skills/`, with a dated live readback and no release-level verdict
+7. `Warp`, as a terminal host, does not itself need an independent adapter
+8. The current method-pack still retains the cross-host installation goal
+9. "Support all plugin hosts" remains a product goal, not equivalent to "all hosts have current fresh closeout"
+10. Some hosts may require a compatibility exposure shape that differs from a
     mainline host's canonical install shape; when that happens, the method-pack
     `skills/` tree remains the canonical source and the extra exposure should be
     treated as a generated compatibility view rather than a second editable
     owner
-21. The shared local `~/.config/aegis/config.toml` may declare one canonical
+11. The shared local `~/.config/aegis/config.toml` may declare one canonical
     `method_pack_root`; when it does, new host registrations should prefer that
     root and treat host-specific discovery roots, plugin caches, or copied skill
     trees as generated or host-managed views into the same Aegis body
-22. `Grok Build` can expose Aegis through updater-maintained direct-child
-    skills under `$GROK_HOME/skills/` (`~/.grok/skills/` by default), an
-    explicit `[skills] paths` entry, or Claude-compatible plugin discovery;
-    these are alternative exposure routes, not three simultaneous owners, and
-    support remains structural until clean-install and live-trigger smoke is
-    fresh for the current release
-23. `DeepSeek Harness` defaults to the thin Aegis `dsh.bundle`, installed and
+12. `DeepSeek Harness` defaults to the thin Aegis `dsh.bundle`, installed and
     updated by the host profile plugin manager; the bundle mounts the
     package-owned `skills/` tree through Harness's native filesystem provider
     and, in `auto` mode, contributes the compact router through native
@@ -178,8 +188,9 @@ The current snapshot only states:
     an external account. The official scoped package `@ganyuan_ran/aegis@2.15.1`
     is published from canonical source with a matching DSH module entry.
     Registry integrity, isolated Web install/removal, doctor and native skill
-    discovery/body loading were verified; marketplace/Desktop behavior and live
-    model routing remain unverified. Marketplace metadata must not override the selected
+    discovery/body loading were verified; marketplace/Desktop behavior
+    remains unverified, and live model routing has only a small headless readback
+    (2027-01-02). Marketplace metadata must not override the selected
     Git source or its pinned revision. Keep exactly one Aegis exposure per
     profile and verify the actual installed source and version.
     Profile management is host-owned: the CLI manages Web and Headless,
@@ -199,7 +210,7 @@ The current snapshot only states:
     compatibility alternatives without bundle bootstrap; exactly one Aegis
     exposure should be active, and structural catalog/bootstrap discovery is
     not a current live-routing verdict
-24. ChatGPT desktop app managed-worktree guidance now requires the task
+13. ChatGPT desktop app managed-worktree guidance now requires the task
     workspace, default command `cwd`, Git worktree root, and intended `HEAD` to
     agree before writes. External `git worktree add` plus command-level
     `workdir` is not accepted as task binding. This is structural method-pack
@@ -215,24 +226,13 @@ When reading the current host verdict, follow this order:
 1. `docs/testing.md`
 2. `docs/README.claude-code.md`
 3. `docs/README.codex.md`
-4. `docs/README.cc-gui.md`
-5. `docs/README.opencode.md`
-6. `docs/README.codebuddy.md`
-7. `docs/README.deepseek-tui.md`
-8. `docs/README.trae.md`
-9. `docs/README.copilot.md`
-10. `docs/README.qoder.md`
-11. `docs/README.kimi-code.md`
-12. `docs/README.antigravity.md`
-13. `tests/antigravity/*`
-14. `docs/README.pi.md`
-15. `docs/README.openclaw.md`
-16. `docs/README.hermes-agent.md`
-17. `.windsurf/INSTALL.md`
-18. `.cursor/INSTALL.md`
-19. `docs/README.zcode.md`
-20. `docs/README.grok-build.md`
-21. `docs/README.deepseek-harness.md`
+4. `docs/README.opencode.md`
+5. `docs/README.kimi-code.md`
+6. `docs/README.antigravity.md`
+7. `tests/antigravity/*`
+8. `docs/README.pi.md`
+9. `docs/README.deepseek-harness.md`
+10. `docs/README.omp.md`
 
 ---
 

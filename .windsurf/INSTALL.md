@@ -1,5 +1,10 @@
 # Installing Aegis for Windsurf
 
+> **Documentation-only since 2.20.0.** Aegis has not been verified in a live Windsurf
+> session, and its host-specific checks and adapter files are no longer
+> maintained. The steps below may be out of date. See the
+> [host status](../docs/current/AEGIS_HOST_COMPATIBILITY_MATRIX_SNAPSHOT.md#32b-documentation-only-hosts).
+
 This page only covers the Windsurf host install path. For the current `Aegis Method Pack`
 authority order, release gate, and known limitations, read:
 

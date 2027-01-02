@@ -6,11 +6,19 @@
 
 - OMP guide corrected: installing the skills does not load `using-aegis` automatically, because OMP injects `alwaysApply` rules but not skills. Automatic entry needs the Aegis extension, listed in `~/.omp/agent/config.yml`. The documented copy into `~/.omp/agent/extensions/aegis/` never loaded; if you used it, remove that directory and use `config.yml`.
 - OMP and Claude Code guides record a dated live readback on Linux: both hosts discovered all 23 skills. Selection was correct on OMP with `gpt-6.1-sol`; on Claude Code it depended on the model. These are small samples, and neither host has a release-level verdict.
+- Hosts: the first structural target review is done. 14 hosts are now documentation-only: CC GUI, CodeBuddy, DeepSeek-TUI, Trae, GitHub Copilot, Qoder, Grok Build, Cursor, Windsurf, Antigravity IDE, Antigravity App, OpenClaw, Hermes Agent and ZCode. Their guides stay, marked unverified. Files that already ship for them (plugin metadata, hooks, updater defaults) remain so existing installs keep working, but they are no longer maintained for those hosts. A live run brings a host back.
+- Pi and Kimi Code guides record a dated live readback on Linux: both discovered all 23 skills, loaded `using-aegis` automatically and selected the expected skill for a failing test, an open feature request and a written plan in every run. Small samples; no release-level verdict.
+- DeepSeek Harness guide records a dated headless readback on DSH 0.4.0-rc.2: all 23 skills discovered, the router delivered at startup, and the right skill loaded in three of three debugging tasks. Desktop was not tested. The installed-skills check now runs on DSH 0.4.
+- The Kimi live routing smoke now accepts the `aegis:` prefix Kimi puts on plugin skills; before, correct selections were counted as failures.
 
 ### 中文
 
 - 更正 OMP 说明：只装技能不会自动加载 `using-aegis`，因为 OMP 只注入带 `alwaysApply` 的规则，不注入技能。要自动加载，需要安装 Aegis 扩展，并写入 `~/.omp/agent/config.yml`。此前写的“复制到 `~/.omp/agent/extensions/aegis/`”从未生效；用过这种装法的，请删除该目录并改用 `config.yml`。
 - OMP 和 Claude Code 说明新增带日期的 Linux 实测记录：两个宿主都能发现全部 23 个技能。OMP 搭配 `gpt-6.1-sol` 时选用正确；Claude Code 选得对不对取决于模型。样本很小，两个宿主都还没有发布级验证结论。
+- 宿主：首次结构性目标复核完成。14 个宿主改为“仅保留文档”：CC GUI、CodeBuddy、DeepSeek-TUI、Trae、GitHub Copilot、Qoder、Grok Build、Cursor、Windsurf、Antigravity IDE、Antigravity App、OpenClaw、Hermes Agent 和 ZCode。安装说明保留，并标明未经验证。已经发布的相关文件（插件元数据、hook、更新器默认值）继续保留，不影响现有安装，但不再为这些宿主维护。有真实运行证据后可以恢复。
+- Pi 和 Kimi Code 说明新增带日期的 Linux 实测记录：都能发现全部 23 个技能，都会自动加载 `using-aegis`，在排查失败测试、讨论模糊需求和写计划三类任务中每次都选对技能。样本很小，尚无发布级验证结论。
+- DeepSeek Harness 说明新增带日期的命令行实测记录（DSH 0.4.0-rc.2）：能发现全部 23 个技能，启动时会带上路由提示，3 次排查任务都选对技能。桌面版未测试。已安装技能检查现在支持 DSH 0.4。
+- Kimi 的实测脚本现在能识别 Kimi 给插件技能加的 `aegis:` 前缀；此前会把正确的选择算成失败。
 
 ## v2.19.0 (2027-01-02)
 

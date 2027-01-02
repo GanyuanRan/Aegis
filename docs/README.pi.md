@@ -28,6 +28,22 @@ recommended structural installation path.
 This guide records structural compatibility and package-based install support.
 It does **not** claim current release-level live smoke evidence for Pi CLI.
 
+### Live Readback (2027-01-02)
+
+Fresh install in a Linux container: Pi 1.12.0, `pi install` of Aegis at commit
+`a52cbcd`, model `gpt-6.1-sol` through a custom provider.
+
+- All 23 skills were discovered and the doctor reported a complete install.
+- The bootstrap text was in context, and absent when extensions were disabled.
+- The expected skill was read in 9 of 9 runs: three each for a failing test
+  (`systematic-debugging`), an open feature request (`brainstorming`) and a
+  written plan (`writing-plans`). One of three typo fixes also read
+  `verification-before-completion`.
+- `pi update --extensions` ran and reported the package up to date.
+
+This is a small sample with one model on Linux. Windows, an update to a newer
+version and the routing guard were not tested.
+
 ## Prerequisites
 
 Install Pi CLI using the command documented by Pi:

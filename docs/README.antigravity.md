@@ -34,10 +34,9 @@ Current Aegis status by shape:
     remain pending verification; the local Windows session was blocked by
     Antigravity's account eligibility check (environment-bound)
 - `Antigravity IDE`
-  - structural target surface retained
-  - not the active closeout slice
+  - documentation-only since 2.20.0: unverified, no dedicated checks
 - `Antigravity App`
-  - structural target surface retained
+  - documentation-only since 2.20.0: unverified, no dedicated checks
   - not the active closeout slice
 
 This split is evidence-driven rather than aspirational. Google's public

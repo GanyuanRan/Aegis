@@ -372,8 +372,7 @@ request.
 - `Antigravity CLI` is the active closeout target for the current Google-host
   slice: installation and structural discovery are verified, while live Aegis
   skill loading, task routing, and session refresh remain pending
-- `Antigravity IDE` and `Antigravity App` remain structural targets:
-  not release-level fresh smoke verdicts
+- `Antigravity IDE` and `Antigravity App` are documentation-only (2.17)
 
 **Retention Reason**
 - Public Antigravity CLI changelogs document plugin discovery for skills and agents
@@ -396,8 +395,6 @@ request.
 **Retirement Trigger**
 - A fresh verdict through the [Host Closeout Recipe](AEGIS_METHOD_PACK_RELEASE_CHECKLIST.md#host-closeout-recipe), or a documentation-only or
   retirement outcome of the [structural target review](AEGIS_HOST_COMPATIBILITY_MATRIX_SNAPSHOT.md#35-structural-target-review-rule)
-- `Antigravity IDE` and `Antigravity App` need their own evidence rather than
-  CLI proof
 
 ---
 
@@ -424,26 +421,30 @@ request.
 
 ---
 
-### 2.17 OpenClaw and Hermes Agent Structural Support Is Not Yet Fresh Host Closeout
+### 2.17 Documentation-Only Hosts Are Unverified
+
+This entry also replaces 2.20, 2.21, 2.22, 2.24 and 2.25; those numbers are not
+reused.
 
 **Retained Item**
-- OpenClaw and Hermes Agent are structural host targets:
-  not release-level fresh smoke verdicts (matrix rows `OpenClaw`, `Hermes Agent`)
+- Aegis has not been verified in a live session of the hosts listed in the
+  [compatibility snapshot §3.2b](AEGIS_HOST_COMPATIBILITY_MATRIX_SNAPSHOT.md#32b-documentation-only-hosts).
+  Their guides remain, and their steps may be out of date.
 
 **Retention Reason**
-- `openclaw skills install` installs individual skill directories, not the
-  whole multi-skill pack. Hermes Agent supports GitHub path installs such as
-  `hermes skills install owner/repo/skills/my-workflow`. Install shapes are in
-  the [OpenClaw](../README.openclaw.md) and
-  [Hermes Agent](../README.hermes-agent.md) guides.
+- The 2.20.0 structural target review found no live evidence and no outside
+  report of use. Keeping the guides costs little; keeping per-host checks gave
+  the impression of support without testing the host.
+- Plugin metadata, hooks and updater defaults that already ship stay in place so
+  existing installs keep working.
 
 **Observation Metric**
-- `bash tests/e2e/popular-agent-host-boundary-check.sh`
+- `bash tests/e2e/documentation-only-hosts-check.sh`
 
 **Retirement Trigger**
-- For each host separately: a fresh verdict through the [Host Closeout Recipe](AEGIS_METHOD_PACK_RELEASE_CHECKLIST.md#host-closeout-recipe), or a
-  documentation-only or retirement outcome of the [structural target review](AEGIS_HOST_COMPATIBILITY_MATRIX_SNAPSHOT.md#35-structural-target-review-rule).
-  The limitation stays for whichever host has not met one.
+- For each host separately: a live run through the
+  [Host Closeout Recipe](AEGIS_METHOD_PACK_RELEASE_CHECKLIST.md#host-closeout-recipe),
+  or retirement
 
 ---
 
@@ -458,6 +459,9 @@ request.
   `.pi/skills/` and package `skills/` entries. Aegis exposes `./skills` through
   the root `package.json` for `pi install git:github.com/GanyuanRan/Aegis`;
   details are in the [Pi guide](../README.pi.md).
+- The 2027-01-02 live readback (Linux, one model) showed discovery, automatic
+  entry and correct selection; Windows, an update to a newer version and the
+  routing guard remain untested.
 
 **Observation Metric**
 - `bash tests/e2e/pi-host-boundary-check.sh` and
@@ -493,71 +497,6 @@ request.
 
 ---
 
-### 2.20 CC GUI Structural Support Is Not Yet Fresh Host Closeout
-
-**Retained Item**
-- CC GUI (JetBrains IDEA) is a structural host target; its current evidence is
-  structural: not release-level fresh smoke verdicts (matrix row `CC GUI (JetBrains IDEA)`)
-- Its OpenAI/GPT provider path discovers only direct-child skills, so Aegis
-  exposes `~/.agents/skills/<skill-name>/SKILL.md` entries as a generated view
-  of the canonical `skills/` tree. Selecting a GPT model profile does not change
-  this discovery shape.
-
-**Retention Reason**
-- Entries such as `Tool: exec_command` are host adapter event normalization
-  concerns owned by CC GUI. Aegis can reduce tool fan-out, but it does not own
-  the IDE's event rendering; details are in the [CC GUI guide](../README.cc-gui.md).
-
-**Observation Metric**
-- `bash tests/e2e/cc-gui-host-boundary-check.sh`
-
-**Retirement Trigger**
-- A fresh verdict through the [Host Closeout Recipe](AEGIS_METHOD_PACK_RELEASE_CHECKLIST.md#host-closeout-recipe), or a documentation-only or
-  retirement outcome of the [structural target review](AEGIS_HOST_COMPATIBILITY_MATRIX_SNAPSHOT.md#35-structural-target-review-rule)
-- IDE rendering claims additionally need direct CC GUI evidence
-
----
-
-### 2.21 GitHub Copilot Structural Support Is Not Yet Fresh Host Closeout
-
-**Retained Item**
-- GitHub Copilot is a structural host target, not a release-level fresh smoke verdict
-  (matrix row `GitHub Copilot`)
-
-**Retention Reason**
-- Repository skills (`.github/skills/`), custom instructions, hooks and
-  `AGENTS.md` are enough for method-pack exposure; see the
-  [Copilot guide](../README.copilot.md).
-
-**Observation Metric**
-- `bash tests/e2e/copilot-qoder-host-boundary-check.sh`
-
-**Retirement Trigger**
-- A fresh verdict through the [Host Closeout Recipe](AEGIS_METHOD_PACK_RELEASE_CHECKLIST.md#host-closeout-recipe), or a documentation-only or
-  retirement outcome of the [structural target review](AEGIS_HOST_COMPATIBILITY_MATRIX_SNAPSHOT.md#35-structural-target-review-rule)
-
----
-
-### 2.22 Qoder Structural Support Is Not Yet Fresh Host Closeout
-
-**Retained Item**
-- Qoder is a structural host target, not a release-level fresh smoke verdict
-  (matrix row `Qoder`)
-
-**Retention Reason**
-- Native skills (`~/.qoder/skills/`, `.qoder/skills/`), project rules and
-  `AGENTS.md` are enough for method-pack exposure; see the
-  [Qoder guide](../README.qoder.md).
-
-**Observation Metric**
-- `bash tests/e2e/copilot-qoder-host-boundary-check.sh`
-
-**Retirement Trigger**
-- A fresh verdict through the [Host Closeout Recipe](AEGIS_METHOD_PACK_RELEASE_CHECKLIST.md#host-closeout-recipe), or a documentation-only or
-  retirement outcome of the [structural target review](AEGIS_HOST_COMPATIBILITY_MATRIX_SNAPSHOT.md#35-structural-target-review-rule)
-
----
-
 ### 2.23 Kimi Code CLI Structural Support Is Not Yet Fresh Host Closeout
 
 **Retained Item**
@@ -575,6 +514,10 @@ request.
   discovery lacks. Compatibility installs expose individual
   `<skill-name>/SKILL.md` directories instead of relying on the Codex umbrella symlink;
   details are in the [Kimi Code guide](../README.kimi-code.md).
+- The 2027-01-02 live readback (Linux, custom provider) showed plugin install,
+  automatic entry and correct selection; Windows, a Kimi account and an update to
+  a newer version remain untested, and the routing smoke sometimes loads
+  extra skills.
 
 **Observation Metric**
 - `bash tests/kimi-code/run-tests.sh`; its `--integration` mode and
@@ -587,54 +530,6 @@ request.
 
 ---
 
-### 2.24 ZCode Structural Support Is Not Yet Fresh Host Closeout
-
-**Retained Item**
-- ZCode is a structural host target; its current evidence is structural:
-  not release-level fresh smoke verdicts (matrix row `ZCode`)
-
-**Retention Reason**
-- ZCode scans depth-1 `~/.agents/skills/<skill-name>/SKILL.md` directories, so
-  the umbrella `~/.agents/skills/aegis/` layout is invisible to it; use the
-  updater-managed direct-child install. Its plugin marketplace reads
-  `.claude-plugin/marketplace.json`, so the existing Claude Code skeleton
-  applies unchanged; details are in the [ZCode guide](../README.zcode.md).
-
-**Observation Metric**
-- `bash tests/e2e/zcode-host-boundary-check.sh`
-
-**Retirement Trigger**
-- A fresh verdict through the [Host Closeout Recipe](AEGIS_METHOD_PACK_RELEASE_CHECKLIST.md#host-closeout-recipe), or a documentation-only or
-  retirement outcome of the [structural target review](AEGIS_HOST_COMPATIBILITY_MATRIX_SNAPSHOT.md#35-structural-target-review-rule)
-
----
-
-### 2.25 Grok Build Structural Support Is Not Yet Fresh Host Closeout
-
-**Retained Item**
-- Grok Build is a structural host target, not a release-level fresh smoke verdict
-  (matrix row `Grok Build`)
-- Grok's native skills, extra `[skills] paths`, shared Agent Skills, and
-  Claude-compatible plugin scanners can expose duplicate Aegis skill names with
-  different freshness; enable one exposure route
-
-**Retention Reason**
-- Aegis recommends updater-managed direct-child exposure under the Grok native
-  user root (`$GROK_HOME/skills/`). Local `grok inspect --json` enumeration is
-  not a clean-install, reload, trigger, and update closeout; details are in
-  the [Grok Build guide](../README.grok-build.md).
-
-**Observation Metric**
-- `bash tests/e2e/grok-build-host-boundary-check.sh` and
-  `python tests/helpers/test_aegis_update.py -k grok`
-- `grok inspect --json` reports one canonical source for each Aegis skill name
-
-**Retirement Trigger**
-- A clean-install fresh verdict proves discovery, live triggering after
-  restart, no duplicate exposure, and project workspace support
-
----
-
 ### 2.26 DeepSeek Harness Bundle Support Is Not Yet Fresh Host Closeout
 
 **Retained Item**
@@ -643,9 +538,11 @@ request.
   `DeepSeek Harness`); it and the community DeepSeek-TUI remain separate host
   surfaces
 - Native runtime-context delivery is covered by deterministic tests and by
-  published DSH `0.2.2-rc.3` loop tests with scripted model responses; live
-  model routing in a fresh installed profile, the Desktop application, macOS,
-  and UI resume/clear/compaction remain unverified
+  published DSH `0.2.2-rc.3` loop tests with scripted model responses. A
+  2027-01-02 headless readback on DSH `0.4.0-rc.2` confirmed router delivery at
+  startup and correct selection for one kind of task; the Desktop application,
+  macOS, and resume/clear/compaction remain unverified. Details are in the
+  [DSH guide](../README.deepseek-harness.md)
 - Peer ranges use `>=0.1.0-rc.6` as an installation admission floor: future
   versions are admitted by version number, not certified in advance, and the
   three peers stay optional so other hosts gain no DSH runtime dependency

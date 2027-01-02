@@ -1,5 +1,10 @@
 # Aegis for Hermes Agent
 
+> **Documentation-only since 2.20.0.** Aegis has not been verified in a live Hermes Agent
+> session, and its host-specific checks and adapter files are no longer
+> maintained. The steps below may be out of date. See the
+> [host status](current/AEGIS_HOST_COMPATIBILITY_MATRIX_SNAPSHOT.md#32b-documentation-only-hosts).
+
 Guide for using Aegis with Hermes Agent through Hermes Agent's skill system.
 
 This page only covers the Hermes Agent host install path. For the current
