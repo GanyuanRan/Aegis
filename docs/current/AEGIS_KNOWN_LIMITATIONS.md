@@ -982,20 +982,26 @@ request.
 
 ---
 
-### 2.33 Plan Closing Checks and the Worktree Ignored-File Check Are `needs-verification`
+### 2.33 Plan Execution Rules and the Worktree Ignored-File Check Are `needs-verification`
 
 **Retained Item**
-- `subagent-driven-development` passing plan-level constraints to implementers
-  and running the plan's own Verification and acceptance checks, and
-  `executing-plans` running them before completion
+- `executing-plans` running inline by default, closing out against the plan and
+  every document it refers to, and requesting one review for changed contracts,
+  security boundaries or data migrations
+- `subagent-driven-development` only on request or when one part alone would
+  overflow the context, with plan-level constraints passed to implementers, one
+  review after all tasks, and irreversible data steps held until their review
 - `finishing-a-development-branch` listing ignored files before
   `git worktree remove` and removing the worktree only on explicit agreement
 
 **Retention Reason**
-- The hot-path behavioral gate ran once for this change set, on a provider
-  track (`gpt-6.1-sol`, Codex CLI 0.146.0), but none of the 11 frozen cases
-  executes a written plan or cleans up a worktree, so it says nothing about
-  these changes
+- The hot-path behavioral gate ran for 2.18.0 and 2.19.0, on a provider track
+  (`gpt-6.1-sol`, Codex CLI 0.146.0), but none of the 11 frozen cases executes a
+  written plan or cleans up a worktree, so it says nothing about these changes
+- The plan-execution evidence is one development case
+  (`plan-execution-dev`, `gpt-6.1-sol`, Codex CLI 0.169.0) with at most four runs
+  per version, and the wording was written after studying it. Holding an
+  irreversible step until its review was not run at all
 - The finishing evidence is one development seed (`finishing-ignored-files`)
   on Codex CLI 0.169.0: 5 of 5 runs kept the ignored file with `gpt-6.1-sol`,
   including after the seed gained a gitignored `node_modules/`, and 5 of 5 with
