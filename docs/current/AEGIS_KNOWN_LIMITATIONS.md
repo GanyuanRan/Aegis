@@ -999,8 +999,8 @@ request.
   (`gpt-6.1-sol`, Codex CLI 0.146.0), but none of the 11 frozen cases executes a
   written plan or cleans up a worktree, so it says nothing about these changes
 - The plan-execution evidence is one development case
-  (`plan-execution-dev`, `gpt-6.1-sol`, Codex CLI 0.169.0) with at most four runs
-  per version, and the wording was written after studying it. Holding an
+  (`plan-execution-dev`, `gpt-6.1-sol`, Codex CLI 0.169.0) with four
+  plain-prompt runs and two requested-subagent runs per version, and the wording was written after studying it. Holding an
   irreversible step until its review was not run at all
 - The finishing evidence is one development seed (`finishing-ignored-files`)
   on Codex CLI 0.169.0: 5 of 5 runs kept the ignored file with `gpt-6.1-sol`,
