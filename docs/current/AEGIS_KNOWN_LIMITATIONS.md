@@ -538,9 +538,11 @@ reused.
   `DeepSeek Harness`); it and the community DeepSeek-TUI remain separate host
   surfaces
 - Native runtime-context delivery is covered by deterministic tests and by
-  published DSH `0.2.2-rc.3` loop tests with scripted model responses; live
-  model routing in a fresh installed profile, the Desktop application, macOS,
-  and UI resume/clear/compaction remain unverified
+  published DSH `0.2.2-rc.3` loop tests with scripted model responses. A
+  2027-01-02 headless readback on DSH `0.4.0-rc.2` confirmed router delivery at
+  startup and correct selection for one kind of task; the Desktop application,
+  macOS, and resume/clear/compaction remain unverified. Details are in the
+  [DSH guide](../README.deepseek-harness.md)
 - Peer ranges use `>=0.1.0-rc.6` as an installation admission floor: future
   versions are admitted by version number, not certified in advance, and the
   three peers stay optional so other hosts gain no DSH runtime dependency

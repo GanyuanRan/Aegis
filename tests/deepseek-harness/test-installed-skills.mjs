@@ -18,6 +18,9 @@ assert.ok(expected.includes('using-aegis'));
 const warnings = [];
 const provider = new FileSystemSkillProvider({
   get: () => undefined,
+  // DSH 0.4 waits here for the optional execHosts service. Cordis runs the callback
+  // only once the service exists; bundled local skills do not need it.
+  inject: () => {},
   logger: { warn: message => warnings.push(message) },
 }, { signal: new AbortController().signal, invalidate() {} }, {
   providerName: 'aegis-method-pack', includeDefaultRoots: false,

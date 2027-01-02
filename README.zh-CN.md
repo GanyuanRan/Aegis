@@ -168,7 +168,7 @@ Aegis 保留多宿主、plugin-installable 的分发目标。
 | --- | --- | --- |
 | `Codex`, `OpenCode` | 当前 method-pack 范围内已有 fresh evidence | [Codex](docs/README.codex.md), [OpenCode](docs/README.opencode.md) |
 | `Claude Code`, `OMP`, `Pi CLI`, `Kimi Code CLI` | 已在 Linux 上小样本实测技能发现与选用（2027-01-02）；尚无发布级验证结论 | [Claude Code](docs/README.claude-code.md), [OMP](docs/README.omp.md), [Pi CLI](docs/README.pi.md), [Kimi Code CLI](docs/README.kimi-code.md) |
-| `DeepSeek Harness` | 已验证 bundle 安装和原生技能发现；真实任务路由仍待验证 | [DeepSeek Harness](docs/README.deepseek-harness.md) |
+| `DeepSeek Harness` | 已用 Linux 命令行验证 bundle 安装、技能发现和一类任务（2027-01-02）；桌面版仍未测试 | [DeepSeek Harness](docs/README.deepseek-harness.md) |
 | `Antigravity CLI` | 已验证安装与结构性发现；真机技能加载、任务路由和会话刷新仍待验证 | [Antigravity](docs/README.antigravity.md) |
 | `CC GUI`, `CodeBuddy`, `DeepSeek-TUI`, `Trae`, `GitHub Copilot`, `Qoder`, `Grok Build`, `Cursor`, `Windsurf`, `Antigravity IDE`, `Antigravity App`, `OpenClaw`, `Hermes Agent`, `ZCode` | 仅保留文档：有安装说明，但未在真实宿主中验证过 Aegis | [CC GUI](docs/README.cc-gui.md), [CodeBuddy](docs/README.codebuddy.md), [DeepSeek-TUI](docs/README.deepseek-tui.md), [Trae](docs/README.trae.md), [GitHub Copilot](docs/README.copilot.md), [Qoder](docs/README.qoder.md), [Grok Build](docs/README.grok-build.md), [Cursor](.cursor/INSTALL.md), [Windsurf](.windsurf/INSTALL.md), [Antigravity](docs/README.antigravity.md), [OpenClaw](docs/README.openclaw.md), [Hermes Agent](docs/README.hermes-agent.md), [ZCode](docs/README.zcode.md) |
 | `Gemini CLI` | 已退役；Aegis 不再分发或验证 Gemini CLI 适配器 | [兼容性矩阵](docs/current/AEGIS_HOST_COMPATIBILITY_MATRIX_SNAPSHOT.md) |

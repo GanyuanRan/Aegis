@@ -46,7 +46,7 @@ warning visibility and diagnostic limits are owned by that guide and
 | Host | Current Status | Why Not Yet |
 | --- | --- | --- |
 | `Claude Code` | Has install guide and plugin skeleton; dated live readback 2027-01-02; no current release-level fresh smoke verdict | `docs/README.claude-code.md` records the readback: install, discovery and the startup hook passed on Linux; skill selection depended on the model, and an Anthropic account and Windows remain untested |
-| `DeepSeek Harness` | Native DSH bundle installation, filesystem skill discovery, and runtime-context router contribution support structural install; no current release-level fresh smoke verdict | `docs/README.deepseek-harness.md` established; the default path is the thin Aegis `dsh.bundle`, which registers the package-owned `skills/` tree and registers a compact router with native `systemPrompt.context`; the host admits it into scheduled requests without Aegis inbox injection; updater-managed direct-child exposure under `$DSH_HOME/skills` remains an explicit compatibility mode without that bootstrap; the official host remains a developer preview with compatibility-breaking changes expected, and it is separate from DeepSeek-TUI |
+| `DeepSeek Harness` | Native DSH bundle installation, filesystem skill discovery, and runtime-context router contribution support structural install; dated live readback 2027-01-02; no current release-level fresh smoke verdict | `docs/README.deepseek-harness.md` established; the default path is the thin Aegis `dsh.bundle`, which registers the package-owned `skills/` tree and registers a compact router with native `systemPrompt.context`; the host admits it into scheduled requests without Aegis inbox injection; updater-managed direct-child exposure under `$DSH_HOME/skills` remains an explicit compatibility mode without that bootstrap; the official host remains a developer preview with compatibility-breaking changes expected, and it is separate from DeepSeek-TUI |
 | `Kimi Code CLI` | Native plugin bootstrap and Agent Skills discovery are structurally supported; dated live readback 2027-01-02; no current release-level fresh smoke verdict | `docs/README.kimi-code.md` established; the default automatic path uses root `kimi.plugin.json` with `sessionStart.skill = using-aegis`; updater-managed direct-child exposure under `$KIMI_CODE_HOME/skills/` (`~/.kimi-code/skills/` by default) remains the explicit compatibility mode, while `~/.agents/skills/` is only a shared fallback; these exposure routes must not be enabled together |
 | `Antigravity CLI` | Active closeout target; installation and structural discovery verified; live Aegis skill loading, task routing, and session refresh remain pending verification | Local Windows evidence (`agy 1.4.0`, 2026-10-17) covers installation, plugin lifecycle, direct-child exposure and doctor state; plugin discovery for skills and agents is a host contract, not live Aegis routing proof. Local sessions were eligibility-blocked. See `docs/README.antigravity.md`, `tests/antigravity/*`, and `docs/testing.md`. |
 | `Pi CLI` | Agent Skills and Pi package surface supports method-pack exposure; dated live readback 2027-01-02; no current release-level fresh smoke verdict | Pi documents skill discovery from `~/.pi/agent/skills/`, `~/.agents/skills/`, `.pi/skills/`, package `skills/` directories or `pi.skills` entries, and `pi install git:github.com/GanyuanRan/Aegis` package installs; Aegis now ships a Pi extension (`pi.extensions` manifest entry) that injects the compact using-aegis hot path and a routing guard through Pi's `context`/`message_end`/`tool_call`/`tool_result` events; live discovery, automatic entry and selection passed on Linux with Pi 1.12.0, while Windows, an update to a newer version and the routing guard remain untested |
@@ -131,11 +131,11 @@ A host listed in §3.2 keeps that status only while it keeps earning it:
 
 #### 2.20.0 Review Outcomes
 
-- Add evidence: `Claude Code`, `OMP (Oh My Pi)`, `Pi CLI` and `Kimi Code CLI`
-  gained a dated live readback on 2027-01-02, which restarts their clock. Each
-  guide lists what is still untested.
-- Add evidence, still open: `DeepSeek Harness` needs a live Desktop run;
-  `Antigravity CLI` needs an account that passes the host's eligibility check.
+- Add evidence: `Claude Code`, `OMP (Oh My Pi)`, `Pi CLI`, `Kimi Code CLI` and
+  `DeepSeek Harness` gained a dated live readback on 2027-01-02, which restarts
+  their clock. Each guide lists what is still untested; for DeepSeek Harness that
+  includes the Desktop application.
+- Add evidence, still open: `Antigravity CLI` needs an account that passes the host's eligibility check.
   If that account is still unavailable when 2.20.0 ships, it moves to §3.2b.
 - Documentation-only: the 14 hosts in §3.2b.
 - Retired: none.
@@ -188,8 +188,9 @@ The current snapshot only states:
     an external account. The official scoped package `@ganyuan_ran/aegis@2.15.1`
     is published from canonical source with a matching DSH module entry.
     Registry integrity, isolated Web install/removal, doctor and native skill
-    discovery/body loading were verified; marketplace/Desktop behavior and live
-    model routing remain unverified. Marketplace metadata must not override the selected
+    discovery/body loading were verified; marketplace/Desktop behavior
+    remains unverified, and live model routing has only a small headless readback
+    (2027-01-02). Marketplace metadata must not override the selected
     Git source or its pinned revision. Keep exactly one Aegis exposure per
     profile and verify the actual installed source and version.
     Profile management is host-owned: the CLI manages Web and Headless,
