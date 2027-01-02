@@ -22,7 +22,8 @@ It does not answer:
 ## 2. Snapshot Date
 
 The current snapshot is based on fresh evidence and current docs landed as of
-`2026-10-17`.
+`2026-10-17`. Rows that give a later readback date are newer; the other rows were
+not reviewed again on that date.
 
 ---
 
